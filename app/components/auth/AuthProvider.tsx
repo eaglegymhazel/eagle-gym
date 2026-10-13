@@ -51,32 +51,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     };
 
-    supabase.auth
-      .getSession()
-      .then(async ({ data }) => {
-        if (!active) return;
-        const nextSession = data.session ?? null;
-        const nextUser = nextSession?.user ?? null;
-        setSession(nextSession);
-        setUser(nextUser);
-        await loadRole(nextUser);
-        setLoading(false);
-      })
-      .catch(() => {
-        if (!active) return;
-        setSession(null);
-        setUser(null);
-        setRole(null);
-        setLoading(false);
-      });
-
+    // INITIAL_SESSION supplies the initial session; a separate getSession()
+    // duplicates its role request. Subsequent events still refresh the role.
     const { data: subscription } = supabase.auth.onAuthStateChange(
       async (_event, nextSession) => {
+        if (!active) return;
         setSession(nextSession);
         const nextUser = nextSession?.user ?? null;
         setUser(nextUser);
         await loadRole(nextUser);
-        setLoading(false);
+        if (active) setLoading(false);
       }
     );
 

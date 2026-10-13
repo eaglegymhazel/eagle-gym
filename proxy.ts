@@ -89,6 +89,8 @@ export async function proxy(request: NextRequest) {
   }
 
   const hasOwnAuthCheck =
+    pathname === "/api/auth/role" ||
+    pathname === "/api/account/email" ||
     pathname.startsWith("/api/admin/") ||
     pathname.startsWith("/book") ||
     pathname.startsWith("/account") ||
@@ -133,3 +135,9 @@ export async function proxy(request: NextRequest) {
 
   return response;
 }
+
+// These requests already return before site-gate or authentication checks.
+// Exclude them before invoking the proxy at all.
+export const config = {
+  matcher: ["/((?!_next|favicon|robots\\.txt$|sitemap\\.xml$|.*\\.[a-zA-Z0-9]+$).*)"],
+};

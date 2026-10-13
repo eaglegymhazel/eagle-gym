@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createServerClient } from "@supabase/ssr";
 
 export async function POST(request: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -23,40 +22,8 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const supabase = createServerClient(supabaseUrl, supabaseServiceRoleKey, {
-    cookies: {
-      getAll() {
-        return [];
-      },
-      setAll() {},
-    },
-  });
-
-  const perPage = 1000;
-  let page = 1;
-  let authUserExists = false;
-
-  while (true) {
-    const { data: authUserData, error: authError } =
-      await supabase.auth.admin.listUsers({ page, perPage });
-
-    if (authError) {
-      return NextResponse.json({ error: authError.message }, { status: 500 });
-    }
-
-    const users = authUserData.users ?? [];
-
-    authUserExists = users.some(
-      (user) => user.email?.toLowerCase() === normalizedEmail
-    );
-
-    if (authUserExists || users.length < perPage) {
-      break;
-    }
-
-    page += 1;
-  }
-
+  // Registration handles account creation. Keep this response independent of
+  // account existence without downloading the entire Auth user directory.
   return NextResponse.json({
     ok: true,
     message: "If an account with this email address exists, you can continue with the next step.",

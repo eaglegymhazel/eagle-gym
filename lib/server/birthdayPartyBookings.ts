@@ -139,15 +139,23 @@ function fromSlotId(slotId: string): { slotDate: string; startTime: string; endT
   return { slotDate, startTime, endTime };
 }
 
+const displayDateFormatter = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+  day: "2-digit",
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+const displayTimeFormatter = new Intl.DateTimeFormat("en-GB", {
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
+  timeZone: "UTC",
+});
+
 function formatDateForDisplay(dateValue: string): string {
   const date = new Date(`${dateValue}T12:00:00Z`);
-  return new Intl.DateTimeFormat("en-GB", {
-    weekday: "long",
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(date);
+  return displayDateFormatter.format(date);
 }
 
 function formatTimeForDisplay(timeValue: string): string {
@@ -155,13 +163,7 @@ function formatTimeForDisplay(timeValue: string): string {
   const hour = Number.parseInt(hourRaw ?? "", 10);
   const minute = Number.parseInt(minuteRaw ?? "", 10);
   const date = new Date(Date.UTC(1970, 0, 1, hour, minute, 0, 0));
-  return new Intl.DateTimeFormat("en-GB", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-    timeZone: "UTC",
-  })
-    .format(date)
+  return displayTimeFormatter.format(date)
     .replace(":00", "")
     .replace(" ", "")
     .toLowerCase();
