@@ -148,6 +148,8 @@ export default function NewsPageClient({ posts }: { posts: NewsPost[] }) {
                           src={post.coverImage}
                           alt={post.title}
                           fill
+                          sizes="(max-width: 767px) calc(100vw - 48px), (max-width: 1024px) calc((100vw - 48px) * 0.36), 352px"
+                          preload={post.slug === visiblePosts[0]?.slug}
                           className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
                         />
                       ) : (

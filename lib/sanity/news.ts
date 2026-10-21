@@ -1,5 +1,6 @@
 import { groq } from "next-sanity"
 import { sanityClient, sanityFetch } from "./client"
+import { urlForImage } from "./image"
 import type { NewsBodyBlock, NewsPost } from "@/app/(marketing)/news/data"
 import { newsPosts } from "@/app/(marketing)/news/data"
 
@@ -65,12 +66,17 @@ const newsArticleQuery = groq`*[_type == "newsPost" && slug.current == $slug][0]
 }`
 
 function mapNewsListItem(post: SanityNewsPost): NewsPost {
+  const coverImageUrl = post.coverImage?.asset?.url
   return {
     title: post.title,
     slug: post.slug,
     date: post.date,
     excerpt: post.excerpt,
-    coverImage: post.coverImage?.asset?.url,
+    // Bound the source download before Next.js optimises it. 1440px supports
+    // the widest mobile card at 2x density; article/lightbox sources stay full size.
+    coverImage: coverImageUrl
+      ? urlForImage(coverImageUrl)?.width(1440).fit("max").auto("format").url() ?? coverImageUrl
+      : undefined,
     author: post.author,
     body: [],
   }
