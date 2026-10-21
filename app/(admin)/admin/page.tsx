@@ -31,6 +31,7 @@ import type { RegisterClassTemplate } from "@/components/admin/sessionBuild";
 
 type AdminTabKey =
   | "home"
+  | "contact-lists"
   | "students"
   | "register"
   | "summer-camp-register"
@@ -42,6 +43,7 @@ type AdminTabKey =
 function resolveAdminTab(tab: string | undefined): AdminTabKey {
   if (
     tab === "students" ||
+    tab === "contact-lists" ||
     tab === "register" ||
     tab === "summer-camp-register" ||
     tab === "waiting" ||

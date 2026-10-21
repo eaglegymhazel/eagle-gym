@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { createPortal } from "react-dom";
-import { CalendarDays, ClipboardList, Clock3, Gift, LayoutDashboard, Users } from "lucide-react";
+import { CalendarDays, ClipboardList, Clock3, Gift, LayoutDashboard, Mail, Users } from "lucide-react";
 import styles from "@/app/(portal)/(protected)/account/account.module.css";
 import type { Child } from "@/components/admin/mockChildren";
 import type { Session } from "@/components/admin/mockSessions";
@@ -22,6 +22,7 @@ import type {
 
 type AdminTabKey =
   | "home"
+  | "contact-lists"
   | "students"
   | "register"
   | "summer-camp-register"
@@ -41,6 +42,12 @@ type NavItem = {
 
 const navItems: NavItem[] = [
   { key: "home", label: "Admin Home", icon: LayoutDashboard },
+  {
+    key: "contact-lists",
+    label: "Contact Lists",
+    icon: Mail,
+    description: "Generate a comma-separated list of account email addresses for active accounts. Each email address will only appear once.",
+  },
   {
     key: "students",
     label: "Student Management",
@@ -86,6 +93,9 @@ const navItems: NavItem[] = [
 ];
 
 const CalendarEventsPanel = dynamic(() => import("./CalendarEventsPanel"), {
+  loading: () => <AdminPanelSkeleton />,
+});
+const ContactListsPanel = dynamic(() => import("./ContactListsPanel"), {
   loading: () => <AdminPanelSkeleton />,
 });
 const BirthdayPartiesPanel = dynamic(() => import("./BirthdayPartiesPanel"), {
@@ -187,6 +197,7 @@ export default function AdminShell({
     const tabParam = searchParams.get("tab");
     if (
       tabParam === "students" ||
+      tabParam === "contact-lists" ||
       tabParam === "register" ||
       tabParam === "summer-camp-register" ||
       tabParam === "waiting" ||
@@ -262,6 +273,7 @@ export default function AdminShell({
 
   const cardTitle = useMemo(() => {
     if (tab === "home") return "Admin Portal";
+    if (tab === "contact-lists") return "Contact Lists";
     if (tab === "students") return "Student Management";
     if (tab === "register") return "Class Register";
     if (tab === "summer-camp-register") return "Summer Camp Register";
@@ -278,6 +290,7 @@ export default function AdminShell({
   const isCalendarEventsTab = tab === "calendar-events";
   const isFlatContentTab =
     tab === "home" ||
+    tab === "contact-lists" ||
     isStudentTab ||
     isRegisterTab ||
     isSummerCampRegisterTab ||
@@ -459,6 +472,8 @@ export default function AdminShell({
                 </div>
               </div>
             ) : null}
+
+            {tab === "contact-lists" ? <ContactListsPanel /> : null}
 
             {tab === "students" ? (
               <StudentsPanel
