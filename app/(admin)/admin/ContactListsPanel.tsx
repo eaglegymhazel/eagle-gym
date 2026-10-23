@@ -3,7 +3,14 @@
 import { useState } from "react";
 import { Copy } from "lucide-react";
 
+const audiences = [
+  { value: "all", label: "All Customers" },
+  { value: "competition", label: "Competition Only" },
+  { value: "recreational", label: "Recreational Only" },
+] as const;
+
 export default function ContactListsPanel() {
+  const [selectedAudience, setSelectedAudience] = useState<(typeof audiences)[number]>(audiences[0]);
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<{ emailList: string; count: number } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -20,13 +27,14 @@ export default function ContactListsPanel() {
     }
   }
 
-  async function generate() {
+  async function generate(audience: (typeof audiences)[number]) {
+    setSelectedAudience(audience);
     setIsLoading(true);
     setError(null);
     setResult(null);
     setCopyMessage(null);
     try {
-      const response = await fetch("/api/admin/contact-lists", { cache: "no-store" });
+      const response = await fetch(`/api/admin/contact-lists?audience=${audience.value}`, { cache: "no-store" });
       const payload = await response.json();
       if (!response.ok) throw new Error(payload.error ?? "Unable to generate the email list.");
       setResult(payload);
@@ -41,15 +49,21 @@ export default function ContactListsPanel() {
     <div className="space-y-4" aria-busy={isLoading}>
       <p className="text-sm leading-6 text-[#6f6384]">
         Generate a comma-separated list of account email addresses for active accounts. Each email address will only appear once.
+        {" "}Accounts with active competition and recreational bookings appear in both filtered lists.
       </p>
+      <div className="flex flex-wrap gap-3">
+      {audiences.map((audience) => (
       <button
+        key={audience.value}
         type="button"
-        onClick={generate}
+        onClick={() => generate(audience)}
         disabled={isLoading}
         className="rounded-xl bg-[#6e2ac0] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#5c23a1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6e2ac0]/40 focus-visible:ring-offset-2 disabled:cursor-wait disabled:opacity-60"
       >
-        Generate Email List
+        {audience.label}
       </button>
+      ))}
+      </div>
       <div role="status" aria-live="polite" className="text-sm text-[#6f6384]">
         {isLoading ? "Generating email list…" : null}
         {result ? (result.count === 0 ? "No email addresses found for active accounts." : `${result.count} unique email ${result.count === 1 ? "address" : "addresses"}. Use Copy to copy the entire list.`) : null}
@@ -57,7 +71,7 @@ export default function ContactListsPanel() {
       {error ? <p role="alert" className="text-sm text-red-700">{error}</p> : null}
       {result && result.count > 0 ? (
         <div>
-          <label htmlFor="active-account-email-list" className="mb-2 block text-sm font-semibold text-[#2a203c]">Email list</label>
+          <label htmlFor="active-account-email-list" className="mb-2 block text-sm font-semibold text-[#2a203c]">{selectedAudience.label} email list</label>
           <textarea
             id="active-account-email-list"
             readOnly

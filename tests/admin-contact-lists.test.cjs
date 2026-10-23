@@ -56,12 +56,37 @@ test('paginates bookings and chunks child and account lookups beyond 1000 rows',
   assert.equal(result.count, 1005);
 });
 
+test('filters active programmes and includes mixed families in both lists', async () => {
+  const generate = generator({
+    Bookings: [
+      { childId: '1', status: 'active', bookingType: 'competition' },
+      { childId: '1', status: 'active', bookingType: 'recreational' },
+      { childId: '2', status: 'active', bookingType: 'competition' },
+      { childId: '3', status: 'active', bookingType: 'recreational' },
+      { childId: '4', status: 'active', bookingType: 'competition' },
+      { childId: '5', status: 'active', bookingType: 'recreational' },
+      { childId: '6', status: 'cancelled', bookingType: 'competition' },
+      { childId: '7', status: 'cancelled', bookingType: 'recreational' },
+    ],
+    Children: [
+      { id: '1', accountId: 'both' },
+      { id: '2', accountId: 'siblings' }, { id: '3', accountId: 'siblings' },
+      { id: '4', accountId: 'comp' }, { id: '5', accountId: 'rec' },
+      { id: '6', accountId: 'rec' }, { id: '7', accountId: 'comp' },
+    ],
+    Accounts: ['both', 'siblings', 'comp', 'rec'].map(id => ({ id, email: `${id}@example.com` })),
+  });
+  assert.equal((await generate('competition')).emailList, 'both@example.com, comp@example.com, siblings@example.com');
+  assert.equal((await generate('recreational')).emailList, 'both@example.com, rec@example.com, siblings@example.com');
+  assert.equal((await generate()).count, 4);
+});
+
 test('returns an empty list and rejects database failures instead of returning partial results', async () => {
   assert.equal((await generator({})()).count, 0);
   await assert.rejects(generator({}, 'Bookings')(), /Database failed/);
 });
 
-for (const [user, role, expected] of [[null, 'admin', 401], [{ id: 'user' }, 'customer', 403], [{ id: 'user' }, 'admin', 200]]) {
+for (const [user, role, expected, audience] of [[null, 'admin', 401], [{ id: 'user' }, 'customer', 403], [{ id: 'user' }, 'admin', 200], [{ id: 'user' }, 'admin', 200, 'competition'], [{ id: 'user' }, 'admin', 200, 'recreational'], [{ id: 'user' }, 'admin', 400, 'invalid']]) {
   test(`endpoint enforces access and returns uncached responses (${expected})`, async () => {
     let generated = false;
     const { GET } = load('app/api/admin/contact-lists/route.ts', {
@@ -70,9 +95,9 @@ for (const [user, role, expected] of [[null, 'admin', 401], [{ id: 'user' }, 'cu
         applyCookies: response => { response.headers.set('Cache-Control', 'no-store'); return response; },
       }) },
       '@/lib/server/webAccountRole': { getWebAccountRoleForUser: async () => role, isAdminRole: value => value === 'admin' },
-      '@/lib/server/adminContactLists': { generateActiveAccountEmailList: async () => { generated = true; return { emailList: 'a@example.com', count: 1 }; } },
+      '@/lib/server/adminContactLists': { generateActiveAccountEmailList: async (value) => { generated = true; assert.equal(value, audience ?? 'all'); return { emailList: 'a@example.com', count: 1 }; } },
     });
-    const response = await GET(new NextRequest('https://gym.test/api/admin/contact-lists'));
+    const response = await GET(new NextRequest(`https://gym.test/api/admin/contact-lists${audience ? `?audience=${audience}` : ''}`));
     assert.equal(response.status, expected);
     assert.equal(generated, expected === 200);
     assert.equal(response.headers.get('Cache-Control'), 'no-store');

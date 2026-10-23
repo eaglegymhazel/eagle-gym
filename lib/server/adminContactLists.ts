@@ -5,13 +5,17 @@ import { supabaseAdmin } from "@/lib/admin";
 const PAGE_SIZE = 1000;
 const CHUNK_SIZE = 250;
 
-export async function generateActiveAccountEmailList() {
+export type ContactListAudience = "all" | "competition" | "recreational";
+
+export async function generateActiveAccountEmailList(audience: ContactListAudience = "all") {
   const childIds = new Set<string>();
   for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await supabaseAdmin
+    let query = supabaseAdmin
       .from("Bookings")
       .select("id,childId")
-      .eq("status", "active")
+      .eq("status", "active");
+    if (audience !== "all") query = query.eq("bookingType", audience);
+    const { data, error } = await query
       .order("id")
       .range(from, from + PAGE_SIZE - 1);
     if (error) throw new Error(error.message);

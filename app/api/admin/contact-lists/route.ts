@@ -15,7 +15,11 @@ export async function GET(request: NextRequest) {
     if (!isAdminRole(role)) {
       return authContext.applyCookies(NextResponse.json({ error: "Forbidden" }, { status: 403 }));
     }
-    return authContext.applyCookies(NextResponse.json(await generateActiveAccountEmailList()));
+    const audience = request.nextUrl.searchParams.get("audience") ?? "all";
+    if (audience !== "all" && audience !== "competition" && audience !== "recreational") {
+      return authContext.applyCookies(NextResponse.json({ error: "Invalid email list audience." }, { status: 400 }));
+    }
+    return authContext.applyCookies(NextResponse.json(await generateActiveAccountEmailList(audience)));
   } catch {
     const response = NextResponse.json(
       { error: "Unable to generate the email list. Please try again." },
