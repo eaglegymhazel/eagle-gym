@@ -9,6 +9,7 @@ type AttendanceState = "unmarked" | "present" | "absent";
 type RegisterStudent = {
   id: string;
   fullName: string;
+  bookedDurationMinutes?: number | null;
   requiresPickup: boolean;
   hasMedicalAlert: boolean;
   photographyAllowed: boolean;
@@ -44,6 +45,7 @@ type RegisterSheetClientProps = {
   registerLabel: string;
   enrolledCount: number;
   students: RegisterStudent[];
+  showCompetitionBookedDuration?: boolean;
   paymentFollowUps?: PaymentFollowUpStudent[];
   birthdayStudents?: BirthdayStudent[];
   initialStatuses?: Record<string, Exclude<AttendanceState, "unmarked">>;
@@ -100,6 +102,7 @@ export default function RegisterSheetClient({
   registerLabel,
   enrolledCount,
   students,
+  showCompetitionBookedDuration = false,
   paymentFollowUps = [],
   birthdayStudents = [],
   initialStatuses = {},
@@ -488,6 +491,11 @@ export default function RegisterSheetClient({
                     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
                       <div className="min-w-0 inline-flex items-center gap-2">
                         <p className="truncate text-[15px] font-semibold text-[#201734]">{student.fullName}</p>
+                        {showCompetitionBookedDuration && student.bookedDurationMinutes ? (
+                          <span className="shrink-0 rounded-full border border-[#d9c8f3] bg-[#f7f2ff] px-2 py-0.5 text-[11px] font-semibold text-[#5a279f]">
+                            {student.bookedDurationMinutes / 60}h slot
+                          </span>
+                        ) : null}
                         {student.hasMedicalAlert ? (
                           <span
                             className="inline-flex h-5 w-5 shrink-0 items-center justify-center"

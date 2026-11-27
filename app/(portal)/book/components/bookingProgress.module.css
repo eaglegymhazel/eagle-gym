@@ -1,0 +1,15 @@
+﻿.steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:24px; padding:20px 24px; margin:24px 0; border:1px solid #e2d9ed; border-radius:14px; background:#fff; list-style:none; font-family:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+.steps li { display:flex; align-items:center; gap:12px; color:#72687e; min-width:0; }
+.marker { display:grid; place-items:center; width:34px; height:34px; flex-shrink:0; border-radius:50%; background:#f4f0f7; color:#776b85; font-size:13px; font-weight:700; }
+.steps li[aria-current] { color:#5d2699; }
+.steps li[aria-current] .marker { background:#6e38a6; color:#fff; box-shadow:0 0 0 4px #f1e9fa; }
+.steps li[data-complete] .marker { background:#e9f5ef; color:#257355; }
+.steps strong { display:block; font-size:13px; font-weight:650; line-height:1.45; color:inherit; }
+.steps small { display:block; font-size:12px; line-height:1.5; margin-top:3px; color:#70667a; }
+@media(max-width:600px) {
+  .steps { gap:12px; padding:16px 12px; }
+  .steps li { flex-direction:column; align-items:flex-start; gap:9px; }
+  .steps strong { font-size:11px; }
+  .steps small { display:none; }
+  .marker { width:28px; height:28px; font-size:12px; }
+}

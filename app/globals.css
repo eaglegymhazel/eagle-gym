@@ -38,6 +38,13 @@ select,
   -webkit-touch-callout: default;
 }
 
+/* Keep native dropdowns and their option menus consistent across the site. */
+select,
+select option,
+select optgroup {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+}
+
 button:not(:disabled),
 [role="button"]:not([aria-disabled="true"]) {
   cursor: pointer;

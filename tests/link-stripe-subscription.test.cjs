@@ -10,30 +10,31 @@ function fixture(options = {}) {
   const calls = { writes: [], stripe: 0 };
   const booking = { id: bookingId, accountId: 'parent', childId: 'child', status: 'active', bookingType: 'recreational', stripeCustomerId: null, stripeSubscriptionId: null, ...options.booking };
   const customer = { id: 'cus_parent', name: 'Parent', email: 'parent@example.com', metadata: {}, ...options.customer };
-  const subscription = { metadata: {}, id: 'sub_test', status: 'active', customer, items: { data: [] }, cancel_at_period_end: false, ...options.subscription };
+  const subscription = { livemode: true, metadata: {}, id: 'sub_test', status: 'active', customer, items: { data: [] }, cancel_at_period_end: false, ...options.subscription };
   const iterable = values => ({ async *[Symbol.asyncIterator]() { yield* values; } });
   class Stripe { constructor() {
     this.customers = { retrieve: async () => customer, list: () => iterable(options.customers ?? [customer]) };
-    this.subscriptions = { retrieve: async () => { calls.stripe++; return subscription; }, list: () => iterable(options.subscriptions ?? [subscription]) };
+    this.subscriptions = { retrieve: async () => { calls.stripe++; return subscription; }, list: () => iterable((options.subscriptions ?? [subscription]).map(sub => ({livemode:true,...sub}))) };
   } }
   Stripe.errors = { StripeInvalidRequestError: class extends Error {} };
   const db = { from(table) {
-    const query = { mutation: false, select() { return this; }, eq() { return this; }, neq() { return this; }, is() { return this; },
+    const query = { mutation: false, select() { return this; }, eq() { return this; }, in() { return this; }, neq() { return this; }, is() { return this; },
       update(value) { calls.writes.push(value); this.mutation = true; return this; },
       maybeSingle: async function () { return { data: this.mutation ? (options.stale ? null : { id: bookingId }) : table === 'Accounts' ? { id: 'parent', email: 'parent@example.com' } : booking, error: null }; },
       then(resolve) { return Promise.resolve({ data: options.linked ?? [], error: null }).then(resolve); },
     }; return query;
-  } };
+  }, async rpc(name, args) { assert.equal(name,'link_booking_stripe_subscription');calls.writes.push({stripeCustomerId:args.p_customer_id,stripeSubscriptionId:args.p_subscription_id});return {data:options.stale?null:bookingId,error:null}; } };
   const mocks = {
     stripe: { default: Stripe },
     '@/lib/admin': { supabaseAdmin: db },
+    '@/lib/enrolledBookingStatus': { ENROLLED_BOOKING_STATUSES:['active','confirmed','current'] },
     '@/lib/server/authRouteClient': { createAuthRouteClient: () => ({ supabase: { auth: { getUser: async () => ({ data: { user: options.signedOut ? null : { id: 'admin' } } }) } }, applyCookies: response => response }) },
     '@/lib/server/webAccountRole': { getWebAccountRoleForUser: async () => options.nonAdmin ? 'parent' : 'admin', isAdminRole: role => role === 'admin' },
   };
   const code = ts.transpileModule(fs.readFileSync('app/api/admin/link-stripe-subscription/route.ts', 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
   const mod = { exports: {} };
-  vm.runInNewContext(`(function(require,module,exports){${code}\n})`, { process: { env: { LIVE_REC_STRIPE_SECRET_KEY: 'test' } }, console: { info() {}, error() {} } })(name => mocks[name] ?? require(name), mod, mod.exports);
-  return { calls, post: (confirm = false, origin = 'https://gym.test', includeLinked = false) => mod.exports.POST(new NextRequest('https://gym.test/api/admin/link-stripe-subscription', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify(confirm === 'list' ? { bookingId, action: 'list', includeLinked } : { bookingId, subscriptionId: 'sub_test', confirm }) })) };
+  vm.runInNewContext(`(function(require,module,exports){${code}\n})`, { process: { env: { LIVE_REC_STRIPE_SECRET_KEY: 'sk_live_fixture' } }, console: { info() {}, error() {} } })(name => mocks[name] ?? require(name), mod, mod.exports);
+  return { calls, post: (confirm = false, origin = 'https://gym.test', includeLinked = false) => mod.exports.POST(new NextRequest('https://gym.test/api/admin/link-stripe-subscription', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: origin }, body: JSON.stringify(confirm === 'list' ? { bookingId, action: 'list', includeLinked } : { bookingId, subscriptionId: 'sub_test', confirm,billingReviewed:options.billingReviewed??true }) })) };
 }
 test('preview never writes; confirmation saves both IDs', async () => {
   const f = fixture();
@@ -48,7 +49,19 @@ for (const [name, options, status] of [
   ['wrong customer', { customer: { email: 'other@example.com' } }, 409],
   ['conflicting account metadata despite matching email', { customer: { metadata: { accountId: 'other' } } }, 409],
   ['subscription linked to another account', { linked: [{ accountId: 'other', bookingType: 'recreational' }] }, 409],
+  ['test subscription', { subscription: {livemode:false} },409],
+  ['different student metadata', {subscription:{metadata:{childId:'different'}}},409],
+  ['different subscription account metadata', {subscription:{metadata:{accountId:'different'}}},409],
+  ['different programme metadata', {subscription:{metadata:{bookingType:'competition'}}},409],
+  ['missing billing review', {billingReviewed:false},400],
 ]) test(`rejects ${name} without writing`, async () => { const f = fixture(options); assert.equal((await f.post(true)).status, status); assert.equal(f.calls.writes.length, 0); });
+
+test('ending and overdue subscriptions display review warnings without changing Stripe',async()=>{
+ const f=fixture({subscription:{status:'past_due',cancel_at:1900000000}});const result=await(await f.post()).json();assert(result.preview.cancelAtPeriodEnd);assert(result.preview.warnings.some(w=>w.includes('outstanding')));assert(result.preview.warnings.some(w=>w.includes('scheduled to end')));assert.equal(f.calls.writes.length,0);
+});
+test('student metadata is clearly classified in list results',async()=>{
+ for(const [childId,expected] of [['child','verified'],['different','conflict'],[undefined,'review']]){const f=fixture({subscription:{metadata:{childId}}});const result=await(await f.post('list')).json();assert.equal(result.subscriptions[0].studentMatch,expected);}
+});
 test('rejects a foreign request origin', async () => { const f = fixture(); assert.equal((await f.post(true, 'https://other.test')).status, 403); assert.equal(f.calls.stripe, 0); });
 test('permits shared family subscription and displays other bookings', async () => {
   const f = fixture({ linked: [{ accountId: 'parent', bookingType: 'recreational', Children: { firstName: 'Sibling' }, Classes: { className: 'Tuesday' } }] });

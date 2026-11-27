@@ -136,6 +136,18 @@ function formatTimeRange(startTime: string | null | undefined, endTime: string |
   return "Time not set";
 }
 
+function addMinutesToTime(value: string | null | undefined, minutes: number): string | null {
+  if (!value) return null;
+  const [hourRaw, minuteRaw] = value.split(":");
+  const hour = Number.parseInt(hourRaw ?? "", 10);
+  const minute = Number.parseInt(minuteRaw ?? "", 10);
+  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return null;
+  const totalMinutes = hour * 60 + minute + minutes;
+  const nextHour = Math.floor(totalMinutes / 60) % 24;
+  const nextMinute = totalMinutes % 60;
+  return `${String(nextHour).padStart(2, "0")}:${String(nextMinute).padStart(2, "0")}`;
+}
+
 function classSort(a: RegisterClassTemplate, b: RegisterClassTemplate) {
   const weekdayCompare = weekdaySortValue(a.weekday) - weekdaySortValue(b.weekday);
   if (weekdayCompare !== 0) return weekdayCompare;
@@ -143,6 +155,12 @@ function classSort(a: RegisterClassTemplate, b: RegisterClassTemplate) {
   if (startCompare !== 0) return startCompare;
   return a.className.localeCompare(b.className, undefined, { sensitivity: "base" });
 }
+
+type SelectableClassOption = RegisterClassTemplate & {
+  selectionId: string;
+  classId: string;
+  bookedDurationMinutes: number | null;
+};
 
 function formatClassSummary(
   programme: string | null | undefined,
@@ -168,7 +186,7 @@ export default function AdminStudentClassActions({
 }) {
   const [bookings, setBookings] = useState(initialBookings);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
-  const [selectedClassId, setSelectedClassId] = useState("");
+  const [selectedClassOptionId, setSelectedClassOptionId] = useState("");
   const [confirmedStripeAdd, setConfirmedStripeAdd] = useState(false);
   const [isAdding, setIsAdding] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
@@ -183,18 +201,36 @@ export default function AdminStudentClassActions({
     [bookings]
   );
 
-  const selectableClasses = useMemo(
+  const selectableClasses = useMemo<SelectableClassOption[]>(
     () =>
       classOptions
         .filter((option) => !activeClassIds.has(option.id))
-        .sort(classSort),
+        .sort(classSort)
+        .flatMap((option) => {
+          if (option.programme === "Competition" && option.durationMinutes === 180) {
+            return [120, 180].map((bookedDurationMinutes) => ({
+              ...option,
+              selectionId: `${option.id}:${bookedDurationMinutes}`,
+              classId: option.id,
+              endTime:
+                addMinutesToTime(option.startTime, bookedDurationMinutes) ?? option.endTime,
+              bookedDurationMinutes,
+            }));
+          }
+          return [{
+            ...option,
+            selectionId: `${option.id}:${option.durationMinutes ?? 0}`,
+            classId: option.id,
+            bookedDurationMinutes: option.durationMinutes,
+          }];
+        }),
     [activeClassIds, classOptions]
   );
 
-  const selectedClass = selectableClasses.find((option) => option.id === selectedClassId) ?? null;
+  const selectedClass = selectableClasses.find((option) => option.selectionId === selectedClassOptionId) ?? null;
 
   const resetAddState = () => {
-    setSelectedClassId("");
+    setSelectedClassOptionId("");
     setConfirmedStripeAdd(false);
     setAddError(null);
     setIsAdding(false);
@@ -208,7 +244,7 @@ export default function AdminStudentClassActions({
   };
 
   const addToClass = async () => {
-    if (!selectedClassId || !confirmedStripeAdd || isAdding) return;
+    if (!selectedClass || !confirmedStripeAdd || isAdding) return;
     setIsAdding(true);
     setAddError(null);
     setMessage(null);
@@ -219,7 +255,8 @@ export default function AdminStudentClassActions({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           childId,
-          classId: selectedClassId,
+          classId: selectedClass.classId,
+          bookedDurationMinutes: selectedClass.bookedDurationMinutes,
           confirmedStripeUpdate: true,
         }),
       });
@@ -325,10 +362,10 @@ export default function AdminStudentClassActions({
                 ) : (
                   <div className="space-y-2" role="radiogroup" aria-label="Available classes">
                     {selectableClasses.map((option) => {
-                      const isSelected = selectedClassId === option.id;
+                      const isSelected = selectedClassOptionId === option.selectionId;
                       return (
                         <label
-                          key={option.id}
+                          key={option.selectionId}
                           className={[
                             "flex cursor-pointer items-start gap-3 border px-3 py-3 transition",
                             isSelected
@@ -339,22 +376,26 @@ export default function AdminStudentClassActions({
                           <input
                             type="radio"
                             name="target-class"
-                            value={option.id}
+                            value={option.selectionId}
                             checked={isSelected}
-                            onChange={() => setSelectedClassId(option.id)}
+                            onChange={() => setSelectedClassOptionId(option.selectionId)}
                             className="mt-0.5 h-4 w-4 accent-[#6c35c3]"
                           />
                           <span className="min-w-0">
                             <span className="block text-sm font-semibold text-[#24193a]">
                               {(normalizeWeekday(option.weekday) || "Day not set") +
                                 " " +
-                                (formatTimeValue(option.startTime) || "Time not set")}
+                                (formatTimeValue(option.startTime) || "Time not set") +
+                                " " +
+                                option.programme}
                             </span>
                             <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#6c607d]">
-                              <span>{option.programme}</span>
                               <span>{formatTimeRange(option.startTime, option.endTime)}</span>
+                              {option.programme === "Competition" && option.bookedDurationMinutes != null ? (
+                                <span>{option.bookedDurationMinutes / 60}h slot</span>
+                              ) : null}
                               {option.programme === "Recreational" ? <span>{option.ageBand}</span> : null}
-                              <span>{option.enrolledCount} active</span>
+                              <span>{option.enrolledCount} active in class</span>
                             </div>
                           </span>
                         </label>
@@ -373,6 +414,9 @@ export default function AdminStudentClassActions({
                     I confirm Stripe billing/subscription setup has already been handled manually.
                   </span>
                 </label>
+                <p className="mt-3 text-sm leading-relaxed text-[#5f5177]">
+                  If this subscription has a scheduled class or price change, review it in Stripe before adding this booking. Adding a class here does not update that scheduled change. Link the new booking to the correct subscription afterwards.
+                </p>
                 {addError ? <p className="mt-3 text-sm font-medium text-[#a72020]">{addError}</p> : null}
                 {selectedClass ? (
                   <p className="mt-3 text-sm font-semibold text-[#3c3151]">
@@ -383,6 +427,9 @@ export default function AdminStudentClassActions({
                       selectedClass.startTime,
                       selectedClass.endTime
                     )}
+                    {selectedClass.bookedDurationMinutes != null
+                      ? ` (${selectedClass.bookedDurationMinutes / 60} hours per week)`
+                      : null}
                     .
                   </p>
                 ) : null}
@@ -401,10 +448,10 @@ export default function AdminStudentClassActions({
                   <button
                     type="button"
                     onClick={() => void addToClass()}
-                    disabled={!selectedClassId || !confirmedStripeAdd || isAdding}
+                    disabled={!selectedClass || !confirmedStripeAdd || isAdding}
                     className={[
                       "h-10 border px-4 text-sm font-semibold transition",
-                      selectedClassId && confirmedStripeAdd && !isAdding
+                      selectedClass && confirmedStripeAdd && !isAdding
                         ? "cursor-pointer border-[#0f8d4e] bg-[#0f8d4e] text-white hover:bg-[#0d7c45]"
                         : "cursor-not-allowed border-[#e9e4f0] bg-[#f8f6fb] text-[#a095b0]",
                     ].join(" ")}
@@ -506,11 +553,14 @@ export default function AdminStudentClassActions({
                   Remove from class
                 </Dialog.Title>
                 <Dialog.Description className="mt-1 text-sm text-[#5f5177]">
-                  This updates the booking in Eagle Gymnastics only. Refunds and subscription changes must be handled separately in Stripe.
+                  This removes the student from this class register immediately. It does not cancel or change Stripe payments, issue a refund or settle any outstanding balance.
                 </Dialog.Description>
               </div>
             </div>
             <div className="space-y-4 px-4 py-4 sm:px-5">
+              <p className="rounded-xl border border-[#f0c9ce] bg-[#fff6f7] p-3 text-sm leading-relaxed text-[#6a1f35]">
+                If the student should attend until a future end date, keep this booking until then. Any scheduled cancellation and required billing changes must be handled separately in Stripe.
+              </p>
               <p className="text-sm text-[#342744]">
                 Remove this student from{" "}
                 <span className="font-semibold text-[#24193a]">
@@ -531,7 +581,7 @@ export default function AdminStudentClassActions({
                   className="mt-0.5 h-4 w-4 cursor-pointer rounded border-[#cdbfe0] text-[#6c35c3] focus:ring-[#6c35c3]"
                 />
                 <span className="font-medium">
-                  I confirm Stripe payments and subscriptions have already been updated separately.
+                  I understand this removes the student from this class register immediately, and I have handled any required Stripe changes separately.
                 </span>
               </label>
               {removeError ? <p className="text-sm font-medium text-[#a72020]">{removeError}</p> : null}

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Barlow_Condensed } from "next/font/google";
 import { useEffect, useState } from "react";
-import { ArrowRight } from "lucide-react";
 import { useAuth } from "./auth/AuthProvider";
 
 const barlowCondensed = Barlow_Condensed({

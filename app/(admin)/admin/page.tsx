@@ -38,7 +38,10 @@ type AdminTabKey =
   | "waiting"
   | "missed-payments"
   | "birthday-parties"
-  | "calendar-events";
+  | "calendar-events"
+  | "cancellations"
+  | "manage-classes"
+  | "unlinked-bookings";
 
 function resolveAdminTab(tab: string | undefined): AdminTabKey {
   if (
@@ -49,7 +52,7 @@ function resolveAdminTab(tab: string | undefined): AdminTabKey {
     tab === "waiting" ||
     tab === "missed-payments" ||
     tab === "birthday-parties" ||
-    tab === "calendar-events"
+    tab === "calendar-events" || tab === "cancellations" || tab === "manage-classes" || tab === "unlinked-bookings"
   ) {
     return tab;
   }

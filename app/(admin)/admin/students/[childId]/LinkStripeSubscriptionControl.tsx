@@ -62,7 +62,7 @@ export default function LinkStripeSubscriptionControl({ bookingId, linkedSubscri
       const response = await fetch("/api/admin/link-stripe-subscription", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bookingId, subscriptionId: subscriptionId.trim(), confirm }),
+        body: JSON.stringify({ bookingId, subscriptionId: subscriptionId.trim(), confirm, billingReviewed: confirm && confirmed }),
       });
       const result = await response.json() as { error?: string; preview?: Preview };
       if (!response.ok) throw new Error(result.error ?? "Unable to link subscription.");

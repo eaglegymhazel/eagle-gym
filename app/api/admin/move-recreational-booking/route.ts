@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { supabaseAdmin } from "@/lib/admin";
 import { getWebAccountRoleForUser, isAdminRole } from "@/lib/server/webAccountRole";
+import { AdminBookingMoveError, assertAdminBookingCanMove } from '@/lib/server/adminBookingMoveGuard';
+import { claimBillingOperation, releaseBillingOperation } from '@/lib/server/subscriptionManagement';
+import { revalidateTag } from 'next/cache';
 
 function jsonError(message: string, status: number) {
   return NextResponse.json({ error: message }, { status });
@@ -42,6 +45,7 @@ function createAuthContext(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  let lock: { subscriptionId: string; token: string } | null = null;
   try {
     const authContext = createAuthContext(request);
     if ("error" in authContext) return authContext.error;
@@ -72,7 +76,7 @@ export async function POST(request: NextRequest) {
 
     const { data: booking, error: bookingError } = await supabaseAdmin
       .from("Bookings")
-      .select("id,classId,bookingType,status")
+      .select("id,classId,bookingType,status,accountId,childId,stripeSubscriptionId,stripeCustomerId")
       .eq("id", bookingId)
       .maybeSingle();
 
@@ -111,13 +115,25 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { data: movedBooking, error: updateError } = await supabaseAdmin
+    if (booking.stripeSubscriptionId) {
+      if (!booking.accountId) throw new AdminBookingMoveError('This booking needs its account and subscription link reviewed before moving.');
+      const token = await claimBillingOperation(booking.accountId, booking.stripeSubscriptionId);
+      lock = { subscriptionId: booking.stripeSubscriptionId, token };
+    }
+    await assertAdminBookingCanMove(booking);
+
+    let moveQuery = supabaseAdmin
       .from("Bookings")
       .update({
         classId,
         updatedAt: new Date().toISOString(),
       })
       .eq("id", bookingId)
+      .eq("classId", booking.classId)
+      .eq("status", "active");
+    // Do not overwrite a concurrently removed, relinked or moved booking.
+    moveQuery = booking.stripeSubscriptionId ? moveQuery.eq('stripeSubscriptionId', booking.stripeSubscriptionId) : moveQuery.is('stripeSubscriptionId', null);
+    const { data: movedBooking, error: updateError } = await moveQuery
       .select(
         'id,classId,bookingType,status,created_at,Classes(className,weekday,startTime,endTime,durationMinutes,ageMin:ageMin,ageMax:ageMax,capacity)'
       )
@@ -126,6 +142,8 @@ export async function POST(request: NextRequest) {
     if (updateError) {
       return authContext.applyCookies(jsonError(updateError.message, 500));
     }
+    if (!movedBooking) return authContext.applyCookies(jsonError('This booking changed while you were reviewing it. Refresh the student profile and try again.', 409));
+    revalidateTag('class-schedules', { expire: 0 });
 
     return authContext.applyCookies(
       NextResponse.json({
@@ -134,6 +152,12 @@ export async function POST(request: NextRequest) {
       })
     );
   } catch (error) {
+    if (error instanceof AdminBookingMoveError) return jsonError(error.message, error.status);
     return jsonError(error instanceof Error ? error.message : "Unknown error", 500);
+  } finally {
+    const heldLock = lock;
+    if (heldLock) await releaseBillingOperation(heldLock.subscriptionId, heldLock.token).catch(() => {
+      console.error('[admin-move-booking] Unable to release billing lock', { subscriptionId: heldLock.subscriptionId });
+    });
   }
 }

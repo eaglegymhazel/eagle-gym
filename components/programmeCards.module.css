@@ -1,0 +1,6 @@
+.programmeCard[data-programme="competition"] { --programme-tint: #f2ebfa; --programme-accent: #7443a1; --programme-label: #613587; }
+.programmeCard[data-programme="recreational"] { --programme-tint: #eaf5f3; --programme-accent: #2d8479; --programme-label: #24685e; }
+.programmeCard { border-top: 3px solid var(--programme-accent) !important; }
+.programmeCard .bookingHeader,
+.programmeCard .billingHeader { background: var(--programme-tint); }
+.programmeCard .programmeLabel { color: var(--programme-label); font-size: 12px; font-weight: 600; }

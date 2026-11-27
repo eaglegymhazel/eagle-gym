@@ -25,40 +25,40 @@ export default function SiteShell({
     >
       <div className="sticky top-0 z-50 bg-[#faf7fb]/95 backdrop-blur">
         <div className="mx-auto w-full max-w-6xl px-3 sm:px-4 lg:px-6">
-          <div className="relative flex w-full items-center gap-2 py-2 sm:gap-4 md:min-h-[108px] xl:min-h-[96px]">
-            <div className="shrink-0 md:fixed md:left-4 md:top-2 md:z-[55] xl:left-6">
+          <div className="relative flex w-full items-center gap-2 py-2 sm:gap-4 md:min-h-[108px] min-[1152px]:min-h-[96px]">
+            <div className="shrink-0 md:fixed md:left-4 md:top-2 md:z-[55] min-[1152px]:left-6">
               <Link href="/" aria-label="Eagle Gymnastics Academy home">
                 <Image
                   src="/brand/new_logo1.png"
                   alt="Eagle Gymnastics Academy"
                   width={180}
                   height={184}
-                  className="w-[5rem] max-w-none object-contain drop-shadow-[0_10px_14px_rgba(0,0,0,0.22)] transition-transform duration-200 hover:scale-105 sm:w-[5.8rem] xl:w-[6.4rem]"
+                  className="w-[5rem] max-w-none object-contain drop-shadow-[0_10px_14px_rgba(0,0,0,0.22)] transition-transform duration-200 hover:scale-105 sm:w-[5.8rem] min-[1152px]:w-[6.4rem]"
                   priority
                 />
               </Link>
             </div>
-            <div className="min-w-0 flex-1 xl:absolute xl:left-1/2 xl:top-1/2 xl:min-w-fit xl:flex-none xl:-translate-x-1/2 xl:-translate-y-1/2">
+            <div className="min-w-0 flex-1 min-[1152px]:absolute min-[1152px]:left-1/2 min-[1152px]:top-1/2 min-[1152px]:min-w-fit min-[1152px]:flex-none min-[1152px]:-translate-x-1/2 min-[1152px]:-translate-y-1/2">
               <Nav
                 disableMobileMenu={disableMobileNavMenu}
                 mobileRightLink={disableMobileNavMenu ? undefined : mobileRightLink}
               />
             </div>
-            <div className="absolute right-[6.25rem] top-1/2 -translate-y-1/2 sm:right-[7.75rem] md:fixed md:right-4 md:top-5 md:translate-y-0 xl:hidden">
+            <div className="absolute right-[6.25rem] top-1/2 -translate-y-1/2 sm:right-[7.75rem] min-[1152px]:hidden">
               <LoginBadge />
             </div>
             {disableMobileNavMenu ? (
               <div
                 id="admin-mobile-nav-slot"
-                className="absolute right-3 top-1/2 z-[60] -translate-y-1/2 sm:right-4 md:right-[13.25rem] xl:hidden"
+                className="absolute right-3 top-1/2 z-[60] -translate-y-1/2 sm:right-4 min-[1152px]:hidden"
               />
             ) : null}
-            <div className="hidden xl:fixed xl:right-6 xl:top-6 xl:block xl:translate-y-0">
+            <div className="hidden min-[1152px]:fixed min-[1152px]:right-6 min-[1152px]:top-6 min-[1152px]:block min-[1152px]:translate-y-0">
               <LoginBadge />
             </div>
           </div>
           {disableMobileNavMenu && mobileRightLink ? (
-            <div className="flex justify-end pb-2 xl:hidden">
+            <div className="flex justify-end pb-2 min-[1152px]:hidden">
               <Link
                 href={mobileRightLink.href}
                 className="inline-flex h-9 items-center rounded-md border border-[#d9cdef] bg-white px-3 text-[11px] font-semibold uppercase tracking-[0.04em] text-[#4d2d79] transition hover:bg-[#f8f3ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c35c3]/40"

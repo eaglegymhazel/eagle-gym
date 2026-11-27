@@ -61,7 +61,7 @@ const getActiveBookingCountsCached = unstable_cache(
     return counts;
   },
   ["active-booking-counts-by-class"],
-  { revalidate: 15 }
+  { revalidate: 15, tags: ['class-schedules'] }
 );
 
 export async function getActiveBookingCountsForClassIds(

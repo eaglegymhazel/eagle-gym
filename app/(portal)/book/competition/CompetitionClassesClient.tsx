@@ -2,18 +2,21 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import ClassBookingHeader from "../components/ClassBookingHeader";
+import { ArrowRight } from "lucide-react";
 import {
   buildCompetitionSelectionKey,
   type CompetitionBookingSelection,
 } from "@/lib/competitionBookingSelection";
 import DaySection from "../recreational/components/DaySection";
 import type { ClassCardItem, WeekdayGroup } from "../recreational/types";
+import type { CompetitionBookingSnapshotItem } from "@/lib/server/competitionBookingSnapshot";
 
 type CompetitionClassesClientProps = {
   childId: string;
   childName: string;
+  isAddMode: boolean;
+  existingCompetitionBookings: CompetitionBookingSnapshotItem[];
   groups: WeekdayGroup[];
   initialSelections?: CompetitionBookingSelection[];
 };
@@ -21,6 +24,8 @@ type CompetitionClassesClientProps = {
 export default function CompetitionClassesClient({
   childId,
   childName,
+  isAddMode,
+  existingCompetitionBookings,
   groups,
   initialSelections = [],
 }: CompetitionClassesClientProps) {
@@ -98,6 +103,15 @@ export default function CompetitionClassesClient({
     [selectedOptions]
   );
   const selectedCount = selectedOptions.length;
+  const existingHours = existingCompetitionBookings.reduce(
+    (sum, booking) => sum + booking.durationMinutes,
+    0
+  ) / 60;
+  const selectedHours = selectedOptions.reduce(
+    (sum, selection) => sum + (selection.bookedDurationMinutes ?? 0),
+    0
+  ) / 60;
+  const displayHours = (hours: number) => Number.isInteger(hours) ? `${hours}h` : `${hours.toFixed(1)}h`;
   const selectedHoursLabel = useMemo(() => {
     const totalMinutes = selectedOptions.reduce((sum, selection) => {
       if (
@@ -211,66 +225,20 @@ export default function CompetitionClassesClient({
   };
 
   if (groups.length === 0) {
-    return (
-      <div className="rounded-2xl border border-[#e8ddf8] bg-white p-8 text-center shadow-[0_14px_30px_-24px_rgba(42,32,60,0.42)]">
-        <h1 className="text-2xl font-black tracking-tight text-[#1f1a25] sm:text-3xl">
-          Competition Classes
-        </h1>
-        <p className="mt-3 text-sm text-[#2E2A33]/75 sm:text-base">
-          No competition classes available for {childName}.
-        </p>
-        <button
-          type="button"
-          onClick={() => router.push(`/book?childId=${encodeURIComponent(childId)}`)}
-          className="mt-6 inline-flex h-11 items-center justify-center rounded-full border border-[#d8c7f4] px-5 text-sm font-semibold text-[#5b2ca7] transition hover:bg-[#faf6ff]"
-        >
-          Back to booking
-        </button>
+    return <div className="mx-auto w-full max-w-5xl pb-8">
+      <ClassBookingHeader programme="competition" childName={childName} adding={isAddMode} currentClasses={existingCompetitionBookings} />
+      <div className="mx-0 mt-6 rounded-xl border border-[#e4dbea] bg-white p-5 sm:mx-4">
+        <p className="text-sm leading-7 text-[#655270]">{isAddMode ? 'There are no additional competition classes available at the moment. Your current classes stay booked.' : 'No competition classes are currently available for this child. Please contact the club for help.'}</p>
+        <button type="button" onClick={() => router.push("/book?childId=" + encodeURIComponent(childId))} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-[#6737a1] underline underline-offset-4">Back to booking</button>
       </div>
-    );
+    </div>;
   }
 
   return (
     <div className="pb-28 sm:pb-32">
       <div className="mx-auto w-full max-w-5xl space-y-4 sm:space-y-5">
-        <header className="space-y-3 sm:space-y-4">
-          <div className="pl-4">
-            <p className="text-[1.75rem] font-black uppercase tracking-[0.04em] text-[#9a6500] sm:text-[2.1rem]">
-              Competition Classes
-            </p>
-          </div>
-          <div className="pl-4">
-            <div className="px-0.5 py-0.5">
-              <div className="inline-flex items-center rounded-full border border-[#6c35c3]/25 bg-white/85 px-4 py-1.5 text-sm font-semibold uppercase tracking-[0.18em] text-[#2a203c]/70 shadow-[0_12px_28px_-18px_rgba(31,26,37,0.5)] backdrop-blur">
-                Booking for{" "}
-                <span className="ml-1 font-bold text-[#2a203c]">
-                  {childName || "selected child"}
-                </span>
-              </div>
-            </div>
-          </div>
-          <div className="pl-4">
-            <Link
-              href="/account"
-              className="inline-flex items-center gap-2 rounded-full border border-[#d8c7f4] bg-white px-4 py-2 text-sm font-semibold text-[#5b2ca7] transition hover:bg-[#faf6ff]"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Back to account
-            </Link>
-          </div>
-          <div className="pl-4 pt-3 sm:pt-5">
-            <div className="max-w-4xl border-b border-[#d9cdef] pb-4">
-              <p className="text-sm leading-7 text-[#2E2A33]/76 sm:text-[15px]">
-                Choose the 2-hour or 3-hour block where available. Monthly
-                pricing is calculated automatically from the total training
-                hours you book.
-              </p>
-            </div>
-          </div>
-          {waitlistMessage ? (
-            <p className="pl-4 text-sm font-semibold text-[#2a203c]">{waitlistMessage}</p>
-          ) : null}
-        </header>
+        <ClassBookingHeader programme="competition" childName={childName} adding={isAddMode} currentClasses={existingCompetitionBookings} />
+        {waitlistMessage && <p role="status" className="px-0 text-sm leading-6 text-[#594568] sm:px-4">{waitlistMessage}</p>}
 
         <div className="space-y-5 pt-3 sm:space-y-6 sm:pt-5">
           {groups.map((group) => (
@@ -288,17 +256,32 @@ export default function CompetitionClassesClient({
       </div>
       <div className="fixed inset-x-0 bottom-0 z-30 border-t border-[#e7e1f1] bg-white/96 px-4 pb-[calc(0.85rem+env(safe-area-inset-bottom))] pt-3 shadow-[0_-16px_32px_-24px_rgba(34,24,56,0.42)] backdrop-blur">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[11px] font-black uppercase tracking-[0.12em] text-[#6c35c3]">
-              Total Hours
-            </p>
-            <p className="text-lg font-black tracking-tight text-[#1f1a25]">
-              {selectedHoursLabel ? selectedHoursLabel.replace("Total selected hours: ", "") : "0h"}
-            </p>
-            {selectedCount === 0 ? (
-              <p className="text-[11px] text-[#6a5a86]">Select at least one class to continue.</p>
-            ) : null}
-          </div>
+          {isAddMode ? (
+            <div className="grid min-w-0 flex-1 grid-cols-3 divide-x divide-[#e8def4]">
+              <div className="pr-2 sm:pr-5">
+                <p className="text-[9px] font-black uppercase tracking-[0.1em] text-[#766b87] sm:text-[10px]">Existing</p>
+                <p className="text-base font-black tracking-tight text-[#2a203c] sm:text-lg">{displayHours(existingHours)}</p>
+              </div>
+              <div className="px-2 sm:px-5">
+                <p className="text-[9px] font-black uppercase tracking-[0.1em] text-[#766b87] sm:text-[10px]">Adding</p>
+                <p className="text-base font-black tracking-tight text-[#2a203c] sm:text-lg">{displayHours(selectedHours)}</p>
+              </div>
+              <div className="pl-2 sm:pl-5">
+                <p className="text-[9px] font-black uppercase tracking-[0.1em] text-[#6c35c3] sm:text-[10px]">New total</p>
+                <p className="text-base font-black tracking-tight text-[#5b2ca7] sm:text-lg">{displayHours(existingHours + selectedHours)}</p>
+              </div>
+            </div>
+          ) : (
+            <div className="min-w-0">
+              <p className="text-[11px] font-black uppercase tracking-[0.12em] text-[#6c35c3]">Total Hours</p>
+              <p className="text-lg font-black tracking-tight text-[#1f1a25]">
+                {selectedHoursLabel ? selectedHoursLabel.replace("Total selected hours: ", "") : "0h"}
+              </p>
+              {selectedCount === 0 ? (
+                <p className="text-[11px] text-[#6a5a86]">Select at least one class to continue.</p>
+              ) : null}
+            </div>
+          )}
 
           <button
             type="button"

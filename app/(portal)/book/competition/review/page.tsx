@@ -1,8 +1,10 @@
+import { getBookingReviewTime } from "@/lib/server/bookingReviewClock";
 import { getBookingContext } from "@/lib/server/bookingContext";
 import { getCompetitionClasses, getCompetitionPricing } from "@/lib/server/classes";
 import { getActiveBookingCountsForClassIds } from "@/lib/server/availability";
 import { buildCompetitionSelectionKey } from "@/lib/competitionBookingSelection";
 import { getCompetitionBookingDraftById } from "@/lib/server/competitionBookingDrafts";
+import { getCompetitionBookingSnapshot } from "@/lib/server/competitionBookingSnapshot";
 import ReviewClient, { type ReviewClassItem } from "./ReviewClient";
 
 type SearchParams = {
@@ -135,6 +137,7 @@ export default async function CompetitionReviewPage({
 }: {
   searchParams?: SearchParams | Promise<SearchParams>;
 }) {
+  const reviewedAt = await getBookingReviewTime();
   const resolvedSearchParams = await searchParams;
   const childId = resolvedSearchParams?.childId;
   const draftId = resolvedSearchParams?.draftId?.trim() || null;
@@ -188,25 +191,31 @@ export default async function CompetitionReviewPage({
   }
 
   const childName = `${child.firstName ?? ""} ${child.lastName ?? ""}`.trim();
+  const existingCompetitionBookings = await getCompetitionBookingSnapshot({
+    accountId: bookingContext.accountId,
+    childId: child.id,
+  });
   const childAge = computeAge(child.dateOfBirth ?? null);
   const competitionPricing = competitionPricingRows
     .map((row) => ({
       hoursPerWeek: toNullableNumber(row.hoursPerWeek),
       hasStripePrice: !!row.stripePriceId?.trim(),
+      monthlyPrice: toNullableNumber(row.monthlyPrice) ?? 0,
     }))
     .filter(
-      (row): row is { hoursPerWeek: number; hasStripePrice: true } =>
+      (row): row is { hoursPerWeek: number; hasStripePrice: true; monthlyPrice: number } =>
         row.hoursPerWeek != null && row.hasStripePrice
     );
 
   if (!draftId) {
     return (
-      <ReviewClient
+      <ReviewClient reviewedAt={reviewedAt}
         childId={childId}
         childName={childName || "Selected child"}
         draftId={null}
         initialItems={[]}
         pricingOptions={competitionPricing}
+        existingCompetitionBookings={existingCompetitionBookings}
         initialBackHref={buildBackHref(childId, null)}
         hasDuplicateSelections={false}
       />
@@ -221,12 +230,13 @@ export default async function CompetitionReviewPage({
 
   if (!draft || draft.selections.length === 0) {
     return (
-      <ReviewClient
+      <ReviewClient reviewedAt={reviewedAt}
         childId={childId}
         childName={childName || "Selected child"}
         draftId={draftId}
         initialItems={[]}
         pricingOptions={competitionPricing}
+        existingCompetitionBookings={existingCompetitionBookings}
         initialBackHref={buildBackHref(childId, draftId)}
         hasDuplicateSelections={false}
       />
@@ -291,12 +301,13 @@ export default async function CompetitionReviewPage({
   });
 
   return (
-    <ReviewClient
+    <ReviewClient reviewedAt={reviewedAt}
       childId={childId}
       childName={childName || "Selected child"}
       draftId={draftId}
       initialItems={reviewItems}
       pricingOptions={competitionPricing}
+      existingCompetitionBookings={existingCompetitionBookings}
       initialBackHref={buildBackHref(childId, draftId)}
       hasDuplicateSelections={false}
     />

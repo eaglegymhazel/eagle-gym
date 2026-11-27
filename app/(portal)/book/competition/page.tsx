@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getBookingContext } from "@/lib/server/bookingContext";
 import { getActiveBookingCountsForClassIds } from "@/lib/server/availability";
 import { getCompetitionClasses, type RecreationalClassRow } from "@/lib/server/classes";
+import { getCompetitionBookingSnapshot } from "@/lib/server/competitionBookingSnapshot";
 import {
   getCompetitionBookingDraftById,
 } from "@/lib/server/competitionBookingDrafts";
@@ -11,6 +12,7 @@ import type { WeekdayGroup } from "../recreational/types";
 type SearchParams = {
   childId?: string;
   draftId?: string;
+  mode?: string;
 };
 
 const WEEKDAY_ORDER = [
@@ -149,6 +151,11 @@ export default async function CompetitionBookingPage({
   }
 
   const childName = `${child.firstName ?? ""} ${child.lastName ?? ""}`.trim();
+  const existingCompetitionBookings = await getCompetitionBookingSnapshot({
+    accountId: bookingContext.accountId,
+    childId: child.id,
+  });
+  const isAddMode = existingCompetitionBookings.length > 0;
   const childAge = computeAge(child.dateOfBirth ?? null);
   const initialDraft = draftId
     ? await getCompetitionBookingDraftById({
@@ -225,9 +232,13 @@ export default async function CompetitionBookingPage({
     });
   });
 
+  const alreadyBookedClassIds = new Set(existingCompetitionBookings.map((booking) => booking.classId));
   const groups: WeekdayGroup[] = WEEKDAY_ORDER.map((day) => ({
     weekday: day,
-    classes: (groupedMap.get(day) ?? []).sort(
+    classes: (groupedMap.get(day) ?? []).filter((item) => {
+      const classId = item.classId ?? item.id.split(":")[0];
+      return !classId || !alreadyBookedClassIds.has(classId);
+    }).sort(
       (a, b) => parseTimeToMinutes(a.startTime) - parseTimeToMinutes(b.startTime)
     ),
   })).filter((group) => group.classes.length > 0);
@@ -251,6 +262,8 @@ export default async function CompetitionBookingPage({
         <CompetitionClassesClient
           childId={child.id}
           childName={childName || "selected child"}
+          isAddMode={isAddMode}
+          existingCompetitionBookings={existingCompetitionBookings}
           groups={groups}
           initialSelections={(initialDraft?.selections ?? []).filter((selection) =>
             eligibleClassIds.includes(selection.classId)

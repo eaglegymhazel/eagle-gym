@@ -1,4 +1,5 @@
 import type { ClassCardItem } from "../types";
+import { isDisplayClass as identifiesDisplayClass } from "@/lib/recreationalClassPricing";
 import { Check, Plus } from "lucide-react";
 
 type ClassRowProps = {
@@ -19,7 +20,7 @@ export default function ClassRow({
   onAddToWaitlist,
 }: ClassRowProps) {
   const blocked = item.isFull;
-  const isDisplayClass = item.name.toLowerCase().includes("display");
+  const isDisplayClass = identifiesDisplayClass({ id: item.classId ?? item.id });
   const isParentAndToddler =
     item.minAge != null &&
     item.maxAge != null &&

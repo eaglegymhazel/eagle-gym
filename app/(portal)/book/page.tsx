@@ -46,8 +46,8 @@ export default async function BookPage({
   };
 
   return (
-    <section className="relative w-full overflow-hidden px-6 pb-12 pt-10">
-      <div className="mx-auto w-full max-w-7xl">
+    <section className="relative w-full px-4 pb-12 pt-6 sm:px-6 sm:pt-8">
+      <div className="mx-auto w-full max-w-6xl">
         <BookingClientShell {...shellProps} />
       </div>
     </section>

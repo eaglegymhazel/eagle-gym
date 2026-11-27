@@ -56,10 +56,17 @@ create unique index if not exists "uniq_class_booking_groups_stripeCheckoutSessi
   tablespace pg_default
   where "stripeCheckoutSessionId" is not null;
 
-create unique index if not exists "uniq_class_booking_groups_stripeSubscriptionId"
+-- Later paid additions reuse the subscription but have their own group IDs.
+-- Older installations used either quoted or unquoted global-unique indexes.
+drop index if exists public.uniq_class_booking_groups_stripesubscriptionid;
+drop index if exists public."uniq_class_booking_groups_stripeSubscriptionId";
+create index if not exists idx_class_booking_groups_subscription
   on public."ClassBookingGroups" using btree ("stripeSubscriptionId")
   tablespace pg_default
   where "stripeSubscriptionId" is not null;
+create unique index if not exists uniq_class_booking_groups_initial_subscription
+  on public."ClassBookingGroups" ("stripeSubscriptionId")
+  where "stripeSubscriptionId" is not null and "stripeCheckoutSessionId" is not null;
 
 create index if not exists "idx_class_booking_group_items_bookingGroupId"
   on public."ClassBookingGroupItems" using btree ("bookingGroupId") tablespace pg_default;

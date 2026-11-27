@@ -12,6 +12,7 @@
 
 # testing
 /coverage
+/.local-test-logs/
 
 # next.js
 /.next/

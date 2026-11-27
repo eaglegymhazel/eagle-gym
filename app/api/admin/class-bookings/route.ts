@@ -264,6 +264,7 @@ export async function PUT(request: NextRequest) {
     const body = (await request.json()) as {
       childId?: unknown;
       classId?: unknown;
+      bookedDurationMinutes?: unknown;
       confirmedStripeUpdate?: unknown;
     };
 
@@ -319,6 +320,26 @@ export async function PUT(request: NextRequest) {
     }
 
     const bookingType = classRow.isCompetitionClass === true ? "competition" : "recreational";
+    const classDurationMinutes =
+      typeof classRow.durationMinutes === "number" && classRow.durationMinutes > 0
+        ? classRow.durationMinutes
+        : null;
+    const requestedBookedDurationMinutes =
+      typeof body.bookedDurationMinutes === "number" && Number.isFinite(body.bookedDurationMinutes)
+        ? body.bookedDurationMinutes
+        : classDurationMinutes;
+    const allowedBookedDurations =
+      bookingType === "competition" && classDurationMinutes === 180
+        ? [120, 180]
+        : classDurationMinutes == null
+          ? [null]
+          : [classDurationMinutes];
+
+    if (!allowedBookedDurations.includes(requestedBookedDurationMinutes)) {
+      return authContext.applyCookies(
+        jsonError("Choose a valid booked duration for this class.", 400)
+      );
+    }
 
     const { data: existingBooking, error: existingBookingError } = await authContext.serviceRole
       .from("Bookings")
@@ -341,10 +362,7 @@ export async function PUT(request: NextRequest) {
 
     const nowIso = new Date().toISOString();
     const todayDate = nowIso.slice(0, 10);
-    const bookedDurationMinutes =
-      typeof classRow.durationMinutes === "number" && classRow.durationMinutes > 0
-        ? classRow.durationMinutes
-        : null;
+    const bookedDurationMinutes = requestedBookedDurationMinutes;
 
     const { data: insertedBooking, error: insertError } = await authContext.serviceRole
       .from("Bookings")
@@ -377,6 +395,7 @@ export async function PUT(request: NextRequest) {
         bookingId: insertedBooking?.id ?? null,
         bookingType: insertedBooking?.bookingType ?? bookingType,
         startDate: insertedBooking?.startDate ?? todayDate,
+        bookedDurationMinutes,
       })
     );
   } catch (error) {

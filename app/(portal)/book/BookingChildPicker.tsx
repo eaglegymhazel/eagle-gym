@@ -1,150 +1,34 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Check, ChevronDown, UserRound } from "lucide-react";
+import styles from "./bookingPortal.module.css";
 
-type ChildItem = {
-  id: string;
-  firstName?: string | null;
-  lastName?: string | null;
-};
+type ChildItem = { id: string; firstName?: string | null; lastName?: string | null };
+type Props = { childId: string; childOptions: ChildItem[]; onSelectChild: (id: string) => void; disabled?: boolean };
 
-type BookingChildPickerProps = {
-  childId: string;
-  childOptions: ChildItem[];
-  onSelectChild: (childId: string) => void;
-};
-
-export default function BookingChildPicker({
-  childId,
-  childOptions,
-  onSelectChild,
-}: BookingChildPickerProps) {
+export default function BookingChildPicker({ childId, childOptions, onSelectChild, disabled }: Props) {
   const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement | null>(null);
-
+  const container = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  // One picker per booking page: the selected child provides a stable ID on
+  // both server and client, independent of React's generated tree path.
+  const dropdownId = `booking-child-options-${childId}`;
   useEffect(() => {
     if (!open) return;
-
-    const handleClick = (event: MouseEvent) => {
-      if (!containerRef.current) return;
-      if (containerRef.current.contains(event.target as Node)) return;
-      setOpen(false);
-    };
-
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setOpen(false);
-      }
-    };
-
-    document.addEventListener("mousedown", handleClick);
-    document.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("mousedown", handleClick);
-      document.removeEventListener("keydown", handleKey);
-    };
+    const outside = (event: PointerEvent) => { if (!container.current?.contains(event.target as Node)) setOpen(false); };
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") { setOpen(false); trigger.current?.focus(); } };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
   }, [open]);
-
-  const activeChild = childOptions.find((child) => child.id === childId) ?? childOptions[0];
-  const activeName = activeChild
-    ? `${activeChild.firstName ?? ""} ${activeChild.lastName ?? ""}`.trim()
-    : "selected child";
-  const otherChildren = childOptions.filter((child) => child.id !== childId);
-  const hasOtherChildren = otherChildren.length > 0;
-
-  if (!hasOtherChildren) {
-    return (
-      <div className="relative inline-block">
-        <div className="inline-flex min-w-[270px] items-center justify-between gap-4 rounded-2xl border border-[#ddd2ee] bg-white px-4 py-3 text-left shadow-[0_12px_28px_-18px_rgba(31,26,37,0.22)]">
-          <span className="flex min-w-0 flex-col">
-            <span className="text-[11px] font-black uppercase tracking-[0.16em] text-[#6c35c3]">
-              Booking for
-            </span>
-            <span className="truncate text-base font-bold text-[#2a203c]">
-              {activeName || "selected child"}
-            </span>
-          </span>
-        </div>
-      </div>
-    );
-  }
-
+  const active = childOptions.find(child => child.id === childId) ?? childOptions[0];
+  const name = (child?: ChildItem) => ((child?.firstName ?? "") + " " + (child?.lastName ?? "")).trim() || "Selected child";
+  const content = <><span className={styles.childIcon}><UserRound size={21} aria-hidden="true" /></span><span className={styles.childName}><small>Booking for</small><strong>{name(active)}</strong></span></>;
   return (
-    <div className="relative inline-block" ref={containerRef}>
-      <button
-        type="button"
-        onClick={() => hasOtherChildren && setOpen((prev) => !prev)}
-        disabled={!hasOtherChildren}
-        className={`inline-flex min-w-[270px] items-center justify-between gap-4 rounded-2xl border border-[#ddd2ee] bg-white px-4 py-3 text-left shadow-[0_12px_28px_-18px_rgba(31,26,37,0.22)] transition ${
-          hasOtherChildren
-            ? "cursor-pointer hover:border-[#c8b6e6] hover:bg-[#fcf9ff]"
-            : "cursor-default"
-        }`}
-      >
-        <span className="flex min-w-0 flex-col">
-          <span className="text-[11px] font-black uppercase tracking-[0.16em] text-[#6c35c3]">
-            Booking for
-          </span>
-          <span className="truncate text-base font-bold text-[#2a203c]">
-            {activeName || "selected child"}
-          </span>
-        </span>
-        {hasOtherChildren ? (
-          <span className="shrink-0 text-[#2a203c]/60" aria-hidden="true">
-            ▾
-          </span>
-        ) : null}
-      </button>
-
-      {open && hasOtherChildren ? (
-        <div className="absolute left-0 top-full z-30 mt-2 w-full min-w-full overflow-hidden rounded-[16px] border border-[#e3d8f0] bg-white/98 text-left shadow-[0_18px_34px_rgba(24,12,40,0.16),_0_6px_12px_rgba(24,12,40,0.08)] animate-[dropdown-enter_180ms_ease-out]">
-          <div className="p-2">
-            {otherChildren.length === 0 ? (
-              <div className="px-3 py-2 text-sm font-semibold text-[#6c35c3]/70">
-                No other children
-              </div>
-            ) : (
-              otherChildren.map((child) => {
-                const name = `${child.firstName ?? ""} ${child.lastName ?? ""}`.trim();
-                return (
-                  <button
-                    key={child.id}
-                    type="button"
-                    onClick={() => {
-                      setOpen(false);
-                      onSelectChild(child.id);
-                    }}
-                    className="group relative mb-2 flex w-full cursor-pointer items-center overflow-hidden rounded-[12px] border border-[#ece4f6] bg-[#fefcff] px-4 py-3 text-left text-sm font-semibold text-[#2a203c] transition last:mb-0 hover:border-[#bfa4e8] hover:bg-[#faf6ff] hover:shadow-[0_10px_22px_rgba(110,42,192,0.08)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6e2ac0]/35"
-                  >
-                    <span className="pointer-events-none absolute inset-0 origin-left scale-x-0 bg-[rgba(108,53,195,0.08)] transition-transform duration-200 ease-out group-hover:scale-x-100" />
-                    <span className="pointer-events-none absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-[#6c35c3] opacity-0 transition-opacity duration-200 group-hover:opacity-100" />
-                    <span className="relative z-[1] flex min-w-0 flex-1 flex-col">
-                      <span className="truncate text-sm font-semibold text-[#24193a]">
-                        {name || "Unnamed child"}
-                      </span>
-                      <span className="mt-0.5 text-xs font-medium text-[#6c607d]">
-                        Book classes for this child
-                      </span>
-                    </span>
-                  </button>
-                );
-              })
-            )}
-          </div>
-        </div>
-      ) : null}
-      <style jsx>{`
-        @keyframes dropdown-enter {
-          0% {
-            opacity: 0;
-            transform: translateY(-4px);
-          }
-          100% {
-            opacity: 1;
-            transform: translateY(0);
-          }
-        }
-      `}</style>
+    <div className={styles.picker} ref={container} onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setOpen(false); }}>
+      {childOptions.length > 1 ? <button ref={trigger} type="button" className={styles.pickerButton} aria-expanded={open} aria-controls={dropdownId} disabled={disabled} onClick={() => setOpen(!open)}>{content}<ChevronDown size={18} aria-hidden="true" className={open ? styles.rotated : undefined} /></button> : <div className={styles.pickerButton}>{content}</div>}
+      {open && <div id={dropdownId} className={styles.dropdown}><p>Choose who you’re booking for</p>{childOptions.map(child => <button type="button" key={child.id} aria-pressed={child.id === childId} onClick={() => { setOpen(false); trigger.current?.focus(); if (child.id !== childId) onSelectChild(child.id); }}><span>{name(child)}</span>{child.id === childId && <Check size={17} aria-hidden="true" />}</button>)}</div>}
     </div>
   );
 }

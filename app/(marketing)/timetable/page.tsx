@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { isDisplayClass } from "@/lib/recreationalClassPricing";
 import {
   getCompetitionClasses,
   getRecreationalClasses,
@@ -186,7 +187,7 @@ function toTimetable(rows: RecreationalClassRow[]): TimetableDay[] {
       startTime: formatTimePart(item.startTime) || "Time TBC",
       time: formatTimeRange(item.startTime, item.endTime),
       duration: formatDuration(item.durationMinutes),
-      isSpecial: (item.name ?? "").toLowerCase().includes("display"),
+      isSpecial: isDisplayClass(item),
     });
   });
 

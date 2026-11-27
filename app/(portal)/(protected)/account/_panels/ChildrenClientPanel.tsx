@@ -1,7 +1,10 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useState } from 'react'
 import styles from '../account.module.css'
+import AccountDialog from '@/components/AccountDialog'
+import { Pencil, Trash2, ChevronRight, ChevronDown, CheckCircle2, Circle, UserRound, HeartPulse, Award } from 'lucide-react'
+import dialogStyles from '@/components/subscriptionManagement.module.css'
 import { hasCompletedBadgeSkills } from '@/lib/badgeCompletion'
 
 type ChildSummary = {
@@ -127,22 +130,29 @@ export default function ChildrenClientPanel({
   badgesByChildId,
   onSelectionChange,
   onActiveChildChange,
+  onChildArchived,
 }: {
   childSummaries: ChildSummary[]
   medicalByChildId: Record<string, MedicalInformationRow>
   badgesByChildId: Record<string, ChildAssignedBadge[]>
   onSelectionChange?: (isDetail: boolean) => void
   onActiveChildChange?: (childId: string | null) => void
+  onChildArchived?: (childId: string) => void
 }) {
   const [childRecords, setChildRecords] = useState<ChildSummary[]>(childSummaries)
   const [medicalRecords, setMedicalRecords] =
     useState<Record<string, MedicalInformationRow>>(medicalByChildId)
   const [selectedChildId, setSelectedChildId] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<DetailTab>('profile')
+  const mobileSectionId = useId()
   const [activeMobileSection, setActiveMobileSection] = useState<MobileSection | null>('profile')
   const [expandedBadgeId, setExpandedBadgeId] = useState<string | null>(null)
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [removeDialogOpen, setRemoveDialogOpen] = useState(false)
+  const [isRemoving, setIsRemoving] = useState(false)
+  const [removeError, setRemoveError] = useState<string | null>(null)
+  const [removeSuccess, setRemoveSuccess] = useState<string | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
   const [saveSuccess, setSaveSuccess] = useState<string | null>(null)
   const [profileForm, setProfileForm] = useState<EditableProfile>({
@@ -235,7 +245,10 @@ export default function ChildrenClientPanel({
 
   if (!selectedChild) {
     return (
-      <ol className={styles.childrenList}>
+      <>
+      {removeSuccess ? <p role="status" className={styles.detailSaveSuccess}>{removeSuccess}</p> : null}
+      {childRecords.length === 0 ? <p>No children are currently on your account.</p> : null}
+      <ul className={styles.childrenList} aria-label="Your children">
         {childRecords.map((child) => {
           const age = computeAge(child.dateOfBirth)
           return (
@@ -245,29 +258,21 @@ export default function ChildrenClientPanel({
                 className={styles.childButton}
                 onClick={() => setSelectedChildId(child.id)}
               >
-                <div className={styles.childHeader}>
+                <span className={styles.childAvatar} aria-hidden="true">{`${child.firstName?.trim().charAt(0) ?? ''}${child.lastName?.trim().charAt(0) ?? ''}`.toUpperCase()}</span>
+                <span className={styles.childCardIdentity}>
                   <span className={styles.childName}>
                     {(child.firstName ?? '').trim() || '-'}{' '}
                     {(child.lastName ?? '').trim()}
                   </span>
-                  <span className={styles.childMetaRight}>
-                    <span className={styles.agePill}>
-                      {age === null ? '-' : `${age} years`}
-                    </span>
-                    <span className={styles.chevron} aria-hidden="true">
-                      {'›'}
-                    </span>
+                  <span className={styles.childCardAge}>{age === null ? 'Date of birth not provided' : `${age} years old`}</span>
                   </span>
-                </div>
-                <div className={styles.childMetaLine}>
-                  <span>DOB {formatDob(child.dateOfBirth)}</span>
-                  <span className={styles.childHint}>View profile</span>
-                </div>
+                <ChevronRight size={20} className={styles.childCardChevron} aria-hidden="true" />
               </button>
             </li>
           )
         })}
-      </ol>
+      </ul>
+      </>
     )
   }
 
@@ -350,6 +355,35 @@ export default function ChildrenClientPanel({
     setSaveSuccess(null)
     setProfileErrors({})
     setIsEditing(true)
+  }
+
+  const handleRemoveChild = async () => {
+    if (!selectedChild) return
+    setIsRemoving(true)
+    setRemoveError(null)
+    try {
+      const response = await fetch('/api/account/children/delete', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ childId: selectedChild.id, confirmDelete: true }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error ?? 'Unable to remove this child.')
+      if (result.blocked) {
+        throw new Error(result.message ?? 'This child is still booked into classes. Please speak to a coach or admin, or email Eaglegym1@gmail.com.')
+      }
+      if (result.archived !== true) throw new Error('Removal was not confirmed. Please try again.')
+      setRemoveSuccess(`${selectedChild.firstName ?? 'The child'} has been removed from your account.`)
+      setChildRecords((current) => current.filter((child) => child.id !== selectedChild.id))
+      onChildArchived?.(selectedChild.id)
+      setSelectedChildId(null)
+      setRemoveDialogOpen(false)
+    } catch (error) {
+      setRemoveError(error instanceof Error ? error.message : 'Unable to remove this child.')
+    } finally {
+      setIsRemoving(false)
+    }
   }
 
   const handleProfileChange = (field: keyof EditableProfile, value: string) => {
@@ -895,6 +929,7 @@ export default function ChildrenClientPanel({
                 }`}
                 onClick={() => setExpandedBadgeId((prev) => (prev === badge.assignmentId ? null : badge.assignmentId))}
                 aria-expanded={isOpen}
+                aria-controls={`badge-skills-${badge.assignmentId}`}
               >
                 <div className={styles.badgesItemTitleRow}>
                   <span className={styles.badgesCode}>{categoryLabel(badge.category)}</span>
@@ -904,6 +939,7 @@ export default function ChildrenClientPanel({
                       ★
                     </span>
                   ) : null}
+                  <ChevronDown size={19} className={`${styles.badgeExpandIcon} ${isOpen ? styles.badgeExpandIconOpen : ''}`} aria-hidden="true" />
                 </div>
                 <div className={styles.badgesStatusRow}>
                   <span className={styles.badgesStatus}>
@@ -911,9 +947,9 @@ export default function ChildrenClientPanel({
                   </span>
                 </div>
                 <div className={styles.badgesMetaRow}>
-                  <span>{completed}/{total} skills complete</span>
+                  <span><strong>{completed}</strong> of {total} skills complete</span>
                 </div>
-                <div className={styles.badgesProgressTrack}>
+                <div className={styles.badgesProgressTrack} role="progressbar" aria-label={`${badge.name} skills completed`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
                   <div
                     className={styles.badgesProgressFill}
                     style={{ width: `${percent}%` }}
@@ -922,7 +958,7 @@ export default function ChildrenClientPanel({
               </button>
 
               {isOpen ? (
-                <ul className={styles.badgesSkillsList}>
+                <ul className={styles.badgesSkillsList} id={`badge-skills-${badge.assignmentId}`}>
                   {badge.skills.map((skill) => {
                     const done = Boolean(skill.completedAt)
                     const completedDate = formatBadgeDate(skill.completedAt)
@@ -931,9 +967,11 @@ export default function ChildrenClientPanel({
                         key={skill.id}
                         className={`${styles.badgesSkillRow} ${done ? styles.badgesSkillDone : ''}`}
                       >
-                        <span className={styles.badgesSkillText}>{skill.name}</span>
+                        <span className={styles.badgeSkillIcon} aria-hidden="true">{done ? <CheckCircle2 size={19} /> : <Circle size={19} />}</span>
+                        <span className={styles.badgesSkillText}>{skill.name}{skill.description && <span className={styles.badgeSkillDescription}>{skill.description}</span>}</span>
                         <span className={styles.badgesSkillState}>
-                          {done && completedDate ? `Complete | ${completedDate}` : done ? 'Complete' : 'Pending'}
+                          <span className={styles.badgeSkillStatus}>{done ? 'Complete' : 'Pending'}</span>
+                          {done && completedDate && <time className={styles.badgeSkillDate} dateTime={skill.completedAt ?? undefined}>{completedDate}</time>}
                         </span>
                       </li>
                     )
@@ -951,6 +989,7 @@ export default function ChildrenClientPanel({
     <div className={styles.childDetail}>
       <div className={styles.childIdentity}>
         <div className={styles.childIdentityRow}>
+          <span className={styles.childProfileAvatar} aria-hidden="true">{`${selectedChild.firstName?.trim().charAt(0) ?? ''}${selectedChild.lastName?.trim().charAt(0) ?? ''}`.toUpperCase()}</span>
           <div className={styles.childIdentityBlock}>
             <div className={styles.childNameLarge}>
               {(selectedChild.firstName ?? '').trim() || '-'}{' '}
@@ -971,12 +1010,22 @@ export default function ChildrenClientPanel({
                 className={`${styles.editButton} ${styles.childHeaderEditButton}`}
                 onClick={handleToggleEdit}
               >
-                {isEditing ? 'Cancel' : 'Edit'}
+                <Pencil size={15} aria-hidden="true" />
+                {isEditing ? 'Cancel editing' : activeTab === 'medical' ? 'Edit medical details' : 'Edit profile'}
               </button>
             </div>
           ) : null}
         </div>
       </div>
+
+      <AccountDialog destructive busy={isRemoving} open={removeDialogOpen} onOpenChange={(open) => { if (!isRemoving) setRemoveDialogOpen(open) }} title="Remove this child from your account?" description="This child will be removed from your account. You cannot undo this action.">
+        <p className={dialogStyles.notice}>A child with active or future class bookings cannot be removed. Please contact the club if you need help ending their bookings.</p>
+        {removeError ? <p role="alert" className={styles.detailSaveError}>{removeError}</p> : null}
+        <div className={dialogStyles.dialogActions}>
+          <button type="button" className={dialogStyles.button} disabled={isRemoving} onClick={() => setRemoveDialogOpen(false)}>Keep child</button>
+          <button type="button" className={`${dialogStyles.button} ${dialogStyles.destructive}`} disabled={isRemoving} onClick={() => void handleRemoveChild()}>{isRemoving ? 'Removing...' : 'Remove child'}</button>
+        </div>
+      </AccountDialog>
 
       <div className={styles.desktopChildView}>
         <div className={styles.childTabsRow}>
@@ -989,7 +1038,9 @@ export default function ChildrenClientPanel({
                   activeTab === tab ? styles.childTabActive : ''
                 }`}
                 onClick={() => handleTabChange(tab)}
+                aria-pressed={activeTab === tab}
               >
+                {tab === 'profile' ? <UserRound size={19} aria-hidden="true" /> : tab === 'medical' ? <HeartPulse size={19} aria-hidden="true" /> : <Award size={19} aria-hidden="true" />}
                 {tab === 'profile'
                   ? 'Profile'
                   : tab === 'medical'
@@ -1015,7 +1066,7 @@ export default function ChildrenClientPanel({
             const open = activeMobileSection === section.key
             const canEdit = section.editable
             return (
-              <section key={section.key} className={styles.mobileSectionCard}>
+              <section key={section.key} className={styles.mobileSectionCard} data-open={open}>
                 <div
                   className={`${styles.mobileSectionHeader} ${
                     open ? styles.mobileSectionHeaderActive : ''
@@ -1026,38 +1077,28 @@ export default function ChildrenClientPanel({
                     className={styles.mobileSectionToggle}
                     onClick={() => handleMobileSectionChange(section.key)}
                     aria-expanded={open}
+                    aria-controls={`${mobileSectionId}-${section.key}`}
                   >
-                    <span>{section.label}</span>
+                    <span className={styles.mobileSectionIcon} aria-hidden="true">{section.key === 'profile' ? <UserRound size={19} /> : section.key === 'medical' ? <HeartPulse size={19} /> : <Award size={19} />}</span>
+                    <span className={styles.mobileSectionLabel}><strong>{section.label}</strong><span>{section.key === 'profile' ? 'Personal details and permissions' : section.key === 'medical' ? 'Health and care information' : 'Skills, awards and progress'}</span></span>
                     <span
                       className={`${styles.mobileSectionChevron} ${
                         open ? styles.mobileSectionChevronOpen : ''
                       }`}
                       aria-hidden="true"
                     >
-                      ▾
+                      <ChevronDown size={18} />
                     </span>
                   </button>
-                  {canEdit ? (
-                    <div className={styles.mobileSectionActionSlot}>
-                      <button
-                        type="button"
-                        className={styles.editButton}
-                        onClick={handleToggleEdit}
-                        style={{ visibility: open ? 'visible' : 'hidden' }}
-                        tabIndex={open ? 0 : -1}
-                        aria-hidden={!open}
-                      >
-                        {isEditing ? 'Cancel' : 'Edit'}
-                      </button>
-                    </div>
-                  ) : null}
                 </div>
                 <div
                   className={`${styles.mobileSectionContent} ${
                     open ? styles.mobileSectionContentOpen : ''
                   }`}
-                  aria-hidden={!open}
+                  id={`${mobileSectionId}-${section.key}`}
+                  hidden={!open}
                 >
+                  {open && canEdit && <div className={styles.mobileSectionToolbar}><button type="button" className={styles.editButton} onClick={handleToggleEdit}><Pencil size={15} aria-hidden="true" />{isEditing ? 'Cancel editing' : section.key === 'medical' ? 'Edit medical details' : 'Edit profile'}</button></div>}
                   {section.content}
                 </div>
               </section>
@@ -1066,6 +1107,10 @@ export default function ChildrenClientPanel({
         </div>
       </div>
 
+      <section className={styles.childAccountActions} aria-label="Child account settings">
+        <div><h3>Remove from account</h3></div>
+        <button type="button" className={styles.removeChildButton} onClick={() => { setRemoveError(null); setRemoveDialogOpen(true) }}><Trash2 size={16} aria-hidden="true" />Remove child</button>
+      </section>
     </div>
   )
 }

@@ -1,10 +1,16 @@
+import { finalizeCompetitionSubscriptionAddition, finalizeRecreationalSubscriptionAddition } from '@/lib/server/classAdditionCompletion';
+import { cancelSubscriptionBookings } from '@/lib/server/cancelSubscriptionBookings';
 import Stripe from "stripe";
+import { expireClassCheckout } from "@/lib/server/expireClassCheckout";
+import { revalidateTag } from "next/cache";
 import {
   DISPLAY_CLASS_MONTHLY_PRICE,
   isDisplayClass,
 } from "@/lib/recreationalClassPricing";
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/admin";
+import { processClassCancellationEvent } from '@/lib/server/classCancellation';
+import { updateSubscriptionCard } from '@/lib/server/subscriptionCardUpdate';
 import {
   sendBirthdayPartyConfirmationEmail,
   sendCompetitionClassBookingConfirmationEmail,
@@ -370,25 +376,32 @@ function formatDateLabel(value: string): string {
 }
 
 async function finalizeClassBooking(
-  session: Stripe.Checkout.Session,
-  bookingType: "recreational" | "competition"
+  session: Stripe.Checkout.Session | null,
+  bookingType: "recreational" | "competition",
+  override?: {
+    bookingGroupId: string;
+    subscriptionId: string | null;
+    customerId: string | null;
+    referenceId: string;
+  }
 ) {
   const bookingGroupId =
-    typeof session.metadata?.bookingGroupId === "string"
+    override?.bookingGroupId || (typeof session?.metadata?.bookingGroupId === "string"
       ? session.metadata.bookingGroupId.trim()
-      : "";
+      : "");
   const subscriptionId =
-    typeof session.subscription === "string"
+    override?.subscriptionId ?? (typeof session?.subscription === "string"
       ? session.subscription
-      : session.subscription?.id ?? null;
+      : session?.subscription?.id ?? null);
   const customerId =
-    typeof session.customer === "string"
+    override?.customerId ?? (typeof session?.customer === "string"
       ? session.customer
-      : session.customer?.id ?? null;
+      : session?.customer?.id ?? null);
+  const referenceId = override?.referenceId ?? session?.id ?? "stripe invoice";
 
   if (!bookingGroupId) {
     console.warn("[stripe-webhook] Missing class bookingGroupId in metadata", {
-      sessionId: session.id,
+      sessionId: referenceId,
       bookingType,
     });
     return;
@@ -408,7 +421,7 @@ async function finalizeClassBooking(
   if (!group) {
     console.warn("[stripe-webhook] Class booking group not found", {
       bookingGroupId,
-      sessionId: session.id,
+      sessionId: referenceId,
       bookingType,
     });
     return;
@@ -419,7 +432,7 @@ async function finalizeClassBooking(
       bookingGroupId,
       bookingType: group.bookingType,
       expectedBookingType: bookingType,
-      sessionId: session.id,
+      sessionId: referenceId,
     });
     return;
   }
@@ -442,7 +455,7 @@ async function finalizeClassBooking(
   if (items.length === 0) {
     console.warn("[stripe-webhook] No pending class booking items found", {
       bookingGroupId,
-      sessionId: session.id,
+      sessionId: referenceId,
       bookingType,
     });
     return;
@@ -497,7 +510,7 @@ async function finalizeClassBooking(
         console.warn("[stripe-webhook] Class booking already exists; treating duplicate event as finalized", {
           bookingGroupId,
           bookingType,
-          sessionId: session.id,
+          sessionId: referenceId,
         });
         shouldSendConfirmationEmail = false;
       } else {
@@ -520,8 +533,7 @@ async function finalizeClassBooking(
     .from("ClassBookingGroups")
     .update({
       status: "paid",
-      stripeCheckoutSessionId: session.id,
-      stripeSubscriptionId: subscriptionId,
+      ...(session ? { stripeCheckoutSessionId: session.id, stripeSubscriptionId: subscriptionId } : {}),
       stripeCustomerId: customerId,
       paidAt,
       updated_at: paidAt,
@@ -536,6 +548,7 @@ async function finalizeClassBooking(
     await sendClassBookingConfirmationEmail({ group, items, bookingType });
   }
 
+  revalidateTag("class-schedules", { expire: 0 });
   console.log("[stripe-webhook] Class booking finalized", {
     bookingGroupId,
     bookingType,
@@ -545,35 +558,9 @@ async function finalizeClassBooking(
 }
 
 async function cancelBookingsForSubscription(subscription: Stripe.Subscription) {
-  const subscriptionId = subscription.id?.trim();
-  if (!subscriptionId) {
-    console.warn("[stripe-webhook] Subscription cancellation event has no subscription id");
-    return;
-  }
-
-  const cancelledAt = new Date().toISOString();
-  const { data: cancelledBookings, error: cancellationError } = await supabaseAdmin
-    .from("Bookings")
-    .update({
-      status: "cancelled",
-      cancelledAt,
-      cancelReason: "stripe subscription cancelled",
-      autoRenew: false,
-      updatedAt: cancelledAt,
-    })
-    .eq("stripeSubscriptionId", subscriptionId)
-    .eq("status", "active")
-    .select("id");
-
-  if (cancellationError) {
-    throw new Error(cancellationError.message);
-  }
-
-  console.log("[stripe-webhook] Subscription bookings cancelled", {
-    subscriptionId,
-    cancelledBookings: cancelledBookings?.length ?? 0,
-  });
+  await cancelSubscriptionBookings(subscription);
 }
+
 
 export async function POST(req: Request) {
   if (!stripeKey) {
@@ -624,6 +611,12 @@ export async function POST(req: Request) {
     id: event.id,
   });
 
+  try { await processClassCancellationEvent(event); }
+  catch (error) {
+    console.error('[stripe-webhook] Scheduled class cancellation needs reconciliation', { eventId: event.id, error: error instanceof Error ? error.message : 'Unknown error' });
+    return NextResponse.json({ error: 'Unable to reconcile scheduled class cancellation' }, { status: 500 });
+  }
+
   if (event.type === "customer.subscription.deleted") {
     const subscription = event.data.object as Stripe.Subscription;
 
@@ -644,6 +637,22 @@ export async function POST(req: Request) {
         { status: 500 }
       );
     }
+  } else if (event.type === "checkout.session.expired") {
+    try { await expireClassCheckout(event.data.object as Stripe.Checkout.Session); }
+    catch { return NextResponse.json({ error: "Unable to release expired checkout places" }, { status: 500 }); }
+  } else if (event.type === "invoice.paid" || event.type === "invoice.payment_failed") {
+    const invoice = event.data.object as Stripe.Invoice;
+    try {
+      await finalizeCompetitionSubscriptionAddition(invoice, event.type === "invoice.paid");
+      await finalizeRecreationalSubscriptionAddition(invoice, event.type === "invoice.paid");
+    } catch (error) {
+      console.error("[stripe-webhook] Failed to process subscription change invoice", {
+        invoiceId: invoice.id,
+        eventType: event.type,
+        error: error instanceof Error ? error.message : "Unknown error",
+      });
+      return NextResponse.json({ error: "Unable to process subscription invoice" }, { status: 500 });
+    }
   } else if (event.type === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
     const bookingType = typeof session.metadata?.bookingType === "string"
@@ -656,7 +665,13 @@ export async function POST(req: Request) {
       metadata: session.metadata ?? {},
     });
 
-    if (bookingType === "recreational" || bookingType === "competition") {
+    if (bookingType === 'subscription-card-update') {
+      try { await updateSubscriptionCard(session); }
+      catch (error) {
+        console.error('[stripe-webhook] Card update failed', error instanceof Error ? error.message : 'Unknown error');
+        return NextResponse.json({ error: 'Unable to apply card update' }, { status: 500 });
+      }
+    } else if (bookingType === "recreational" || bookingType === "competition") {
       try {
         await finalizeClassBooking(session, bookingType);
       } catch (error) {

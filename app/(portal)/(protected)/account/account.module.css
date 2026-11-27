@@ -370,6 +370,181 @@
   width: 100%;
 }
 
+.competitionBookingGroup {
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  border-color: rgba(108, 53, 195, 0.17);
+  box-shadow: 0 4px 14px rgba(46, 31, 72, 0.035);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.competitionBookingGroup:hover,
+.competitionBookingGroup[open] {
+  border-color: rgba(108, 53, 195, 0.36);
+  box-shadow: 0 8px 22px rgba(46, 31, 72, 0.075);
+}
+
+.competitionBookingSummary {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  list-style: none;
+  padding: 20px 22px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.competitionBookingSummary::-webkit-details-marker {
+  display: none;
+}
+
+.competitionBookingSummary:focus-visible {
+  outline: 3px solid rgba(108, 53, 195, 0.28);
+  outline-offset: -4px;
+}
+
+.competitionBookingIdentity {
+  display: grid;
+  gap: 5px;
+  min-width: 180px;
+}
+
+.competitionBookingEyebrow {
+  color: #6c35c3;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.competitionBookingName {
+  margin: 0;
+  color: #143271;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+.competitionBookingStats {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  white-space: nowrap;
+  color: #1f1a25;
+}
+
+.competitionBookingStat {
+  display: grid;
+  gap: 3px;
+  min-width: 88px;
+  padding: 2px 18px;
+  border-left: 1px solid rgba(108, 53, 195, 0.13);
+}
+
+.competitionBookingStat strong {
+  color: #252039;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.competitionBookingStat small {
+  color: #747084;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.competitionBookingExpand {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  white-space: nowrap;
+  min-height: 38px;
+  padding: 0 13px;
+  border: 1px solid rgba(108, 53, 195, 0.2);
+  border-radius: 9px;
+  background: #faf8fd;
+  color: #6c35c3;
+  font-size: 13px;
+  font-weight: 700;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.competitionBookingGroup:hover .competitionBookingExpand,
+.competitionBookingGroup[open] .competitionBookingExpand {
+  border-color: rgba(108, 53, 195, 0.35);
+  background: #f2ebfb;
+}
+
+.competitionBookingChevron {
+  width: 7px;
+  height: 7px;
+  border-right: 1.7px solid currentColor;
+  border-bottom: 1.7px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 0.18s ease;
+}
+
+.competitionBookingGroup[open] .competitionBookingChevron {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.competitionBookingContents {
+  display: grid;
+  gap: 16px;
+  border-top: 1px solid rgba(108, 53, 195, 0.14);
+  margin: 0 22px;
+  padding: 17px 0 20px;
+  grid-column: 1 / -1;
+}
+
+.competitionBookingClassList {
+  display: grid;
+  gap: 10px;
+}
+
+.competitionBookingClass {
+  display: grid;
+  gap: 4px;
+  color: #4b5563;
+  font-size: 13px;
+}
+
+.competitionBookingClass strong {
+  color: #143271;
+  font-size: 15px;
+}
+
+.addCompetitionClassButton {
+  justify-self: start;
+  border-radius: 10px;
+  background: #6c35c3;
+  color: #fff;
+  padding: 10px 15px;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background 0.18s ease, transform 0.18s ease;
+}
+
+.addCompetitionClassButton:hover {
+  background: #5524a8;
+  transform: translateY(-1px);
+}
+
+.addCompetitionClassButton:focus-visible {
+  outline: 3px solid rgba(108, 53, 195, 0.35);
+  outline-offset: 2px;
+}
+
 .accountBookingIntro {
   display: grid;
   gap: 6px;
@@ -2144,6 +2319,47 @@
 }
 
 @media (max-width: 640px) {
+  .competitionBookingSummary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 13px 10px;
+    padding: 17px 16px;
+  }
+
+  .competitionBookingIdentity {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .competitionBookingStats {
+    align-self: center;
+  }
+
+  .competitionBookingExpand {
+    grid-column: 2;
+    justify-self: end;
+    padding: 0 11px;
+  }
+
+  .competitionBookingStat {
+    min-width: 62px;
+    padding: 2px 12px;
+  }
+
+  .competitionBookingStat:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  .competitionBookingName {
+    font-size: 18px;
+  }
+
+  .competitionBookingContents {
+    margin-right: 16px;
+    margin-left: 16px;
+  }
+
   .modalOverlay {
     padding: 12px;
   }
@@ -2172,3 +2388,370 @@
 
 
 
+
+/* Customer account surface: scoped to avoid changing the shared admin styles. */
+.accountSurface { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; padding-top: 28px; padding-bottom: 48px; color: #292638; }
+.accountSurface .pageTitle { font-size: 28px; font-weight: 700; letter-spacing: -.035em; line-height: 1.25; }
+.accountSurface .subheading { font-size: 14px; font-weight: 400; line-height: 1.6; color: #706b7c; margin-top: 2px; }
+.accountSurface .accent { width: 32px; height: 3px; box-shadow: none; }
+.accountSurface .settings { grid-template-columns: 210px minmax(0, 1fr); gap: 32px; margin-top: 28px; }
+.accountSurface .settingsContent { min-width: 0; }
+.accountSurface .settingsNav { padding-right: 20px; }
+@media (min-width: 901px) {
+  .accountSurface {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 28px 32px;
+    align-items: start;
+  }
+  .accountSurface > .pageHeader { grid-column: 1; grid-row: 1; }
+  .accountSurface .settings { display: contents; }
+  .accountSurface .settingsNav { grid-column: 1; grid-row: 2; }
+  .accountSurface .settingsContent { grid-column: 2; grid-row: 1 / span 2; }
+}
+.accountSurface .navItem { font-size: 14px; font-weight: 550; border-radius: 10px; }
+.accountSurface .navItemActive { background: #eee7f7; color: #57308a; }
+.accountSurface .card { border: 1px solid #e7e3eb; border-radius: 18px; padding: 26px; box-shadow: 0 3px 14px #29263804; }
+.accountSurface .cardHeader { align-items: center; padding-bottom: 20px; margin-bottom: 22px; border-color: #eeeaf2; }
+.accountSurface .editButton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 9px 15px; border: 1px solid #ded6e8; border-radius: 9px; background: #fff; color: #58358a; font-size: 13px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+.accountSurface .editButton:hover { background: #f7f3fb; border-color: #bda6d9; }
+.accountSurface .editButton:disabled { opacity: .55; cursor: wait; }
+.accountSurface .childrenList { display: grid; gap: 12px; padding: 0; margin: 0; }
+.accountSurface .childItem { border: 0; padding: 0; }
+.accountSurface .childButton { padding: 20px; border: 1px solid #e6e0ed; border-radius: 13px; background: #fff; box-shadow: none; transform: none; }
+.accountSurface .childButton::before, .accountSurface .childButton::after { display: none; }
+.accountSurface .childButton:hover { border-color: #c1acd9; background: #fcfaff; transform: none; box-shadow: 0 3px 10px #50307008; }
+.accountSurface .childName { font-size: 17px; font-weight: 650; letter-spacing: -.02em; }
+.accountSurface .agePill { font-size: 12px; font-weight: 500; border-radius: 6px; background: #f3eff7; color: #665177; }
+.accountSurface .childMetaLine { padding-top: 10px; font-size: 13px; }
+.accountSurface .childHint { font-weight: 550; color: #684194; }
+.accountSurface .childDetail { gap: 24px; }
+.accountSurface .childIdentity { padding: 2px 0 22px; border-bottom: 1px solid #ece7f0; }
+.accountSurface .childIdentityRow { gap: 16px; }
+.accountSurface .childIdentityBlock { gap: 9px; min-width: 0; }
+.accountSurface .childNameLarge { font-size: 24px; font-weight: 650; letter-spacing: -.035em; line-height: 1.25; overflow-wrap: anywhere; }
+.accountSurface .childIdentityMeta { font-size: 13px; font-weight: 400; color: #787082; }
+.accountSurface .childTabsRow { margin-bottom: 12px; }
+.accountSurface .childTabs { display: flex; padding: 4px; gap: 4px; background: #f4f1f7; border-radius: 10px; width: 100%; }
+.accountSurface .childTab { flex: 1; padding: 10px 14px; border: 1px solid transparent; border-radius: 7px; font-size: 13px; font-weight: 550; color: #74697f; }
+.accountSurface .childTabActive { background: white; color: #553083; border-color: #e5dceb; box-shadow: 0 1px 3px #30204008; }
+.accountSurface .childCard { padding: 12px 0 0; gap: 0; }
+.accountSurface .profileRow { grid-template-columns: minmax(130px, .8fr) minmax(0, 1.3fr); max-width: none; padding: 17px 0; gap: 24px; border-bottom: 1px solid #f0ecf4; font-size: 14px; line-height: 1.6; }
+.accountSurface .profileRow span:first-child { font-size: 13px; font-weight: 450; color: #756c80; }
+.accountSurface .profileRow span:last-child { font-size: 14px; color: #30283b; overflow-wrap: anywhere; }
+.accountSurface .detailInput { width: 100%; min-width: 0; border-radius: 9px; border: 1px solid #dcd3e6; padding: 11px 12px; font-size: 14px; background: #fff; }
+.accountSurface .detailActions { margin-top: 20px; border-top: 1px solid #eee8f4; padding-top: 18px; gap: 12px; }
+.childAccountActions { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px 0 0; margin-top: 4px; border-top: 1px solid #ece7f0; }
+.childAccountActions h3 { margin: 0 0 5px; font-size: 14px; font-weight: 600; letter-spacing: 0; color: #4b4355; }
+.childAccountActions p { margin: 0; font-size: 12px; line-height: 1.6; color: #83788c; max-width: 360px; }
+.removeChildButton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0; padding: 10px 13px; min-height: 40px; border: 1px solid #ecd9df; border-radius: 9px; background: #fff; color: #a13b50; font-size: 13px; font-weight: 550; cursor: pointer; }
+.removeChildButton:hover { background: #fff5f6; border-color: #d99eae; }
+.removeChildButton:focus-visible { outline: 3px solid #a13b5040; outline-offset: 3px; }
+.accountSurface .accountBookingsLayout { gap: 24px; }
+.accountSurface .accountBookingsSwitcher { display: flex; gap: 4px; padding: 4px; background: #f4f1f7; border: 1px solid #eee8f3; border-radius: 11px; flex-wrap: wrap; }
+.accountSurface .accountBookingsSwitcherButton { flex: 1 1 auto; padding: 10px 14px; font-size: 15px; font-weight: 650; border-radius: 7px; border: 1px solid transparent; background: transparent; color: #43364f; min-height: 44px; }
+.accountSurface .accountBookingsSwitcherButtonActive { background: #6737a1; color: #fff; border-color: #6737a1; box-shadow: 0 1px 3px #30204008; }
+.accountSurface .accountBookingsSectionHeader h3 { font-size: 17px; font-weight: 650; letter-spacing: -.02em; color: #31273e; }
+.accountSurface .accountBookingsSectionHeader p { font-size: 13px; line-height: 1.6; color: #7c7186; }
+.accountSurface .accountBookingsGrid { gap: 16px; }
+.accountSurface .accountBookingCard { padding: 22px; border: 1px solid #e5deed; border-radius: 14px; box-shadow: none; gap: 20px; }
+.accountSurface .competitionBookingGroup { display: block; padding: 0; }
+.accountSurface .competitionBookingSummary { grid-template-columns: minmax(0,1fr) auto; gap: 18px; padding: 22px; }
+.accountSurface .competitionBookingIdentity { min-width: 0; gap: 8px; }
+.accountSurface .competitionBookingEyebrow, .accountSurface .accountBookingType { font-size: 10px; letter-spacing: .08em; font-weight: 600; color: #816399; }
+.accountSurface .competitionBookingName { font-size: 19px; font-weight: 650; color: #352941; line-height: 1.4; }
+.accountSurface .competitionBookingStats { gap: 16px; }
+.accountSurface .competitionBookingStat { padding: 0; min-width: 0; border: 0; }
+.accountSurface .competitionBookingStat strong { font-size: 18px; font-weight: 600; }
+.accountSurface .competitionBookingStat small { font-size: 11px; font-weight: 450; }
+.accountSurface .competitionBookingExpand { grid-column: 1 / -1; justify-content: space-between; padding: 12px 0 0; border: 0; border-top: 1px solid #eee8f4; border-radius: 0; background: transparent; min-height: 0; font-weight: 500; font-size: 12px; }
+.accountSurface .competitionBookingContents { margin: 0 22px; padding: 0 0 22px; border: 0; }
+.accountSurface .competitionBookingClassList { gap: 0; }
+.accountSurface .competitionBookingClass { grid-template-columns: minmax(0,1fr) auto; padding: 16px 0; border-top: 1px solid #eee8f4; gap: 6px 16px; font-size: 12px; }
+.accountSurface .competitionBookingClass strong { grid-column: 1 / -1; color: #3a3047; font-size: 14px; font-weight: 600; }
+.accountSurface .addCompetitionClassButton { min-height: 42px; display: inline-flex; align-items: center; justify-content: center; padding: 10px 16px; font-size: 13px; font-weight: 550; background: #6737a1; box-shadow: none; }
+.accountSurface .accountBookingTitle { font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
+.accountSurface .accountBookingDetails { gap: 12px; }
+.accountSurface .accountBookingMeta { font-size: 13px; gap: 16px; }
+.accountSurface .accountBookingMetaLabel { color: #807487; font-weight: 450; }
+@media (max-width: 900px) {
+ .accountSurface { padding: 20px 16px 100px; }
+ .accountSurface .settings { grid-template-columns: minmax(0,1fr); gap: 20px; margin-top: 20px; }
+ .accountSurface .settingsNav { border: 0; padding: 0; }
+ .accountSurface .card { padding: 20px; }
+ .accountSurface .mobileSectionCard { border: 1px solid #e7e0ee; border-radius: 12px; overflow: hidden; background: white; }
+ .accountSurface .mobileSectionHeader { padding: 4px 14px; gap: 12px; }
+ .accountSurface .mobileSectionToggle { border: 0; padding: 13px 0; font-size: 14px; font-weight: 600; }
+ .accountSurface .mobileSectionActionSlot { width: auto; flex-shrink: 0; }
+ .accountSurface .mobileSectionContentOpen { max-height: none; padding: 0 16px 16px; }
+ .accountSurface .childIdentity { padding-bottom: 18px; }
+ .accountSurface .childNameLarge { font-size: 22px; }
+ .accountSurface .profileRow { grid-template-columns: 1fr; gap: 6px; padding: 14px 0; }
+}
+@media (max-width: 480px) {
+ .accountSurface .card { padding: 18px; }
+ .accountSurface .childDetail { gap: 18px; }
+ .childAccountActions { align-items: flex-start; flex-direction: column; gap: 14px; }
+ .accountSurface .competitionBookingSummary { padding: 18px; }
+ .accountSurface .competitionBookingContents { margin: 0 18px; }
+ .accountSurface .competitionBookingStats { gap: 12px; }
+ .accountSurface .competitionBookingName { font-size: 17px; }
+}
+
+@media (max-width: 900px) { .accountSurface .childIdentity .desktopBookButton { display: none; } }
+
+.accountSurface .competitionBookingGroup:hover .competitionBookingExpand,
+.accountSurface .competitionBookingGroup[open] .competitionBookingExpand { background: transparent; border-color: #eee8f4; }
+
+/* Readable customer controls and child directory. */
+.addChildButton { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 11px 18px; border: 1px solid #6737a1; border-radius: 10px; background: #6737a1; color: #fff; font: 600 14px/1.4 system-ui, sans-serif; white-space: nowrap; cursor: pointer; }
+.addChildButton:hover { background: #542887; border-color: #542887; }
+.addChildButton:focus-visible { outline: 3px solid #bca0d9; outline-offset: 3px; }
+.accountSurface .editButton.saveButton { background: #6737a1; border-color: #6737a1; color: #fff; }
+.accountSurface .editButton.saveButton:hover { background: #542887; border-color: #542887; }
+.accountSurface .childrenList { grid-template-columns: minmax(0, 1fr); list-style: none; gap: 0; border: 1px solid #e3dbe9; border-radius: 12px; overflow: hidden; }
+.accountSurface .childItem { min-width: 0; margin: 0; border-radius: 0; }
+.accountSurface .childItem + .childItem { border-top: 1px solid #eee8f3; }
+.accountSurface .childButton { display: grid; grid-template-columns: 44px minmax(0, 1fr) 20px; align-items: center; gap: 16px; padding: 18px 20px; height: 100%; min-height: 88px; border: 0; border-radius: 0; text-decoration: none; }
+.accountSurface .childButton:hover { background: #faf7fd; box-shadow: none; }
+.accountSurface .childButton:focus-visible { outline: 3px solid #a383c5; outline-offset: -3px; }
+.childAvatar { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #eee7f7; color: #663a91; font: 650 16px/1 system-ui, sans-serif; letter-spacing: -.025em; }
+.childCardIdentity { display: grid; gap: 6px; min-width: 0; }
+.accountSurface .childCardIdentity .childName { display: block; color: #30243e; font: 650 16px/1.4 system-ui, sans-serif; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.childCardAge { color: #65576f; font-size: 14px; line-height: 1.4; }
+.childCardChevron { color: #816296; }
+.accountSurface .childButton:hover .childAvatar { background: #e4d8f2; }
+.accountSurface .childTabs { background: #f3eff7; padding: 5px; border: 1px solid #e9e1f0; }
+.accountSurface .childTab { display: inline-flex; align-items: center; justify-content: center; gap: 9px; padding: 13px 16px; min-height: 48px; color: #43364f; font: 650 15px/1.4 system-ui, sans-serif; }
+.accountSurface .childTabActive { color: #fff; border-color: #6737a1; background: #6737a1; box-shadow: 0 1px 4px #5030700a; }
+.accountSurface .childTab:hover { color: #54257e; background: #faf8fd; }
+.accountSurface .childTabActive:hover,
+.accountSurface .accountBookingsSwitcherButtonActive:hover { color: #fff; background: #542887; border-color: #542887; }
+.accountSurface .childTab:focus-visible,
+.accountSurface .accountBookingsSwitcherButton:focus-visible { outline: 3px solid #9b71bd; outline-offset: 2px; }
+.accountSurface .profileRow { font-size: 15px; }
+.accountSurface .profileRow span:first-child { font-size: 14px; font-weight: 500; color: #65586f; }
+.accountSurface .profileRow span:last-child { font-size: 15px; font-weight: 500; color: #30243c; }
+.accountSurface .childIdentityMeta { color: #6d5d78; font-size: 14px; }
+.childAccountActions h3 { color: #413248; font-size: 15px; font-weight: 600; }
+.childAccountActions p { color: #75647f; font-size: 13px; }
+.accountSurface .mobileSectionToggle { color: #4c365f; font-size: 16px; font-weight: 650; }
+@media(max-width: 480px) { .accountSurface .childButton { padding: 16px; min-height: 84px; gap: 12px; } .accountSurface .childCardIdentity .childName { font-size: 16px; } }
+
+.accountSurface .competitionBookingSummary { background: var(--programme-tint, #fff); }
+.accountSurface .competitionBookingEyebrow { color: var(--programme-label, #613587); text-transform: none; font-size: 12px; letter-spacing: 0; font-weight: 600; }
+.accountSurface .competitionBookingName { color: #35263e; font-size: 20px; font-weight: 650; }
+
+/* Account and child profiles follow the same card hierarchy as billing. */
+.accountSurface .profileSurface { border-top: 3px solid #7443a1; overflow: hidden; }
+.sectionHeading { display: flex; align-items: center; gap: 13px; min-width: 0; }
+.sectionHeadingIcon { display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px; background: #e7dcf3; color: #63398b; }
+.accountSurface .profileSurface .cardHeader { background: #f2ebfa; margin: -26px -26px 24px; padding: 22px 26px; border-bottom: 1px solid #e4d9ee; align-items: center; }
+.accountSurface .profileSurface .cardHeader h2 { margin: 0; font-size: 20px; line-height: 1.4; letter-spacing: -.025em; font-weight: 650; color: #35263e; }
+.accountSurface .profileSurface .cardHeader .editButton { background: #fff; border-color: #d8c9e5; color: #60358a; font-size: 13px; }
+.accountSurface .profileSurface .cardHeader .editButton:hover { background: #faf7fd; }
+.accountSurface .profileSurface .details { gap: 0; margin: 0; }
+.accountSurface .profileSurface .detailRow { grid-template-columns: minmax(140px, .85fr) minmax(0, 1.4fr); align-items: start; gap: 22px; padding: 18px 0; border-bottom: 1px solid #eee8f4; }
+.accountSurface .profileSurface .detailRow dt { color: #74617e; font-size: 14px; font-weight: 500; line-height: 1.6; }
+.accountSurface .profileSurface .detailRow dd { margin: 0; color: #3c2b46; font-size: 15px; font-weight: 500; line-height: 1.6; overflow-wrap: anywhere; min-width: 0; }
+.accountSurface .profileSurface .accountEmail { --email-column-offset: 0px; border: 0; padding: 0; margin: 0; }
+.accountSurface .profileSurface .emailSummary { gap: 12px; align-items: center; }
+.accountSurface .profileSurface .confirmedEmail { color: #3c2b46; font-size: 15px; font-weight: 500; }
+.accountSurface .profileSurface .emailButton { min-height: 42px; border-radius: 9px; font-size: 13px; padding: 10px 14px; }
+.accountSurface .profileSurface .childIdentity { background: #f2ebfa; margin: -26px -26px 0; padding: 24px 26px; border-bottom: 1px solid #e4d9ee; }
+.childProfileAvatar { display: grid; place-items: center; width: 52px; height: 52px; flex-shrink: 0; border-radius: 50%; background: #e5d8f1; color: #60358a; font-size: 18px; font-weight: 650; letter-spacing: -.025em; }
+.accountSurface .profileSurface .childIdentityBlock { flex: 1; }
+.accountSurface .profileSurface .childNameLarge { font-size: 22px; color: #35263e; line-height: 1.35; font-weight: 650; }
+.accountSurface .profileSurface .childIdentityMeta { font-size: 13px; color: #74617e; font-weight: 450; }
+.accountSurface .profileSurface .childHeaderEditButton { background: white; border-color: #d8c9e5; }
+.accountSurface .profileSurface .childDetail { gap: 22px; }
+.accountSurface .profileSurface .childTabs { background: #f6f2fa; border-color: #e8dfee; }
+.accountSurface .profileSurface .childCard { padding-top: 4px; }
+.accountSurface .profileSurface .profileRow { padding: 18px 0; border-color: #eee8f4; }
+.accountSurface .profileSurface .profileRow span:first-child { color: #74617e; font-weight: 500; }
+.accountSurface .profileSurface .profileRow span:last-child { color: #3c2b46; font-weight: 500; }
+.accountSurface .profileSurface .childrenList { border-color: #e4dbea; }
+.accountSurface .profileSurface .childButton { min-height: 90px; padding: 20px; }
+.accountSurface .profileSurface .childCardIdentity .childName { color: #35263e; font-size: 16px; font-weight: 650; }
+.accountSurface .profileSurface .childAvatar { background: #eee5f7; color: #63398b; }
+.accountSurface .profileSurface .detailActions { border-top: 0; margin-top: 0; padding-top: 22px; }
+@media(max-width: 900px) {
+ .accountSurface .profileSurface .cardHeader { margin: -20px -20px 20px; padding: 20px; }
+ .accountSurface .profileSurface .childIdentity { margin: -20px -20px 0; padding: 20px; }
+ .accountSurface .profileSurface .detailRow { grid-template-columns: 1fr; gap: 8px; padding: 16px 0; }
+ .accountSurface .profileSurface .emailSummary { align-items: flex-start; }
+ .accountSurface .profileSurface .childIdentityRow { flex-wrap: nowrap; }
+ .accountSurface .profileSurface .childNameLarge { font-size: 20px; }
+}
+@media(max-width: 480px) {
+ .accountSurface .profileSurface .cardHeader { margin: -18px -18px 20px; padding: 18px; gap: 12px; }
+ .accountSurface .profileSurface .childIdentity { margin: -18px -18px 0; padding: 20px 18px; }
+ .accountSurface .profileSurface .cardHeader h2 { font-size: 18px; }
+ .sectionHeading { gap: 10px; }
+ .sectionHeadingIcon { width: 36px; height: 36px; border-radius: 10px; }
+ .accountSurface .profileSurface .childButton { padding: 18px 16px; }
+}
+
+/* Badge progress: separate the overview from the skills and their outcomes. */
+.accountSurface .badgesHeader { gap: 8px; padding: 8px 0 20px; }
+.accountSurface .badgesHeader .cardTitle { font-size: 18px; font-weight: 650; color: #35263e; letter-spacing: -.02em; }
+.accountSurface .badgesSummary { gap: 16px; font-size: 13px; color: #71617c; }
+.accountSurface .badgesList { margin-top: 0; gap: 18px; }
+.accountSurface .badgesItem { border: 1px solid #e4dbea; border-radius: 14px; }
+.accountSurface .badgesItemHeader { padding: 22px; gap: 14px; background: #f7f3fb; }
+.accountSurface .badgesItemHeader:hover { background: #f1ebf8; }
+.accountSurface .badgesItemHeaderComplete { background: #f0f8f4; }
+.accountSurface .badgesItemHeaderComplete:hover { background: #eaf4ee; }
+.accountSurface .badgesItemHeader:focus-visible { outline: 3px solid #a383c5; outline-offset: -3px; }
+.accountSurface .badgesItemTitleRow { flex-wrap: wrap; gap: 10px; }
+.accountSurface .badgesCode { font-size: 11px; font-weight: 600; padding: 5px 9px; border-radius: 6px; background: #fff; color: #694481; border-color: #e1d5ea; letter-spacing: 0; }
+.accountSurface .badgesTitle { font-size: 18px; font-weight: 650; line-height: 1.4; color: #35263e; letter-spacing: -.02em; }
+.badgeExpandIcon { margin-left: auto; flex-shrink: 0; color: #776382; transition: transform .15s; }
+.badgeExpandIconOpen { transform: rotate(180deg); }
+.accountSurface .badgesStatusRow { min-height: 0; }
+.accountSurface .badgesStatus { padding: 0; border: 0; background: transparent; color: #65516f; font-size: 13px; line-height: 1.5; white-space: normal; }
+.accountSurface .badgesItemHeaderComplete .badgesStatus { color: #2e664c; }
+.accountSurface .badgesMetaRow { font-size: 13px; font-weight: 450; color: #62516e; min-height: 0; }
+.accountSurface .badgesMetaRow strong { font-weight: 650; }
+.accountSurface .badgesProgressTrack { height: 7px; border-radius: 20px; background: #e8dfef; }
+.accountSurface .badgesProgressFill { background: #794ba3; border-radius: inherit; }
+.accountSurface .badgesItemHeaderComplete .badgesProgressFill { background: #398365; }
+.accountSurface .badgesSkillsList { margin: 0; padding: 20px 22px 10px; gap: 0; border-top: 1px solid #e8e1ee; background: #fff; }
+.accountSurface .badgesSkillRow { grid-template-columns: 20px minmax(0, 1fr) auto; align-items: start; gap: 13px; padding: 18px 0; border: 0; border-bottom: 1px solid #eee8f3; background: transparent; }
+.accountSurface .badgesSkillRow:first-child { padding-top: 4px; }
+.accountSurface .badgesSkillRow:last-child { border-bottom: 0; }
+.badgeSkillIcon { padding-top: 2px; color: #a096aa; }
+.accountSurface .badgesSkillDone .badgeSkillIcon { color: #398365; }
+.accountSurface .badgesSkillText { color: #3b2e45; font-size: 14px; font-weight: 500; line-height: 1.65; overflow-wrap: anywhere; }
+.badgeSkillDescription { display: block; margin-top: 6px; color: #76667f; font-size: 13px; font-weight: 400; }
+.accountSurface .badgesSkillState { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; font-weight: 500; }
+.badgeSkillStatus { color: #6d5b79; border: 1px solid #e6deed; background: #f7f4fa; padding: 3px 8px; border-radius: 6px; font-size: 11px; line-height: 1.5; }
+.accountSurface .badgesSkillDone .badgeSkillStatus { color: #286247; background: #edf7f1; border-color: #d9ebdf; }
+.badgeSkillDate { color: #75667d; font-size: 11px; font-weight: 450; line-height: 1.5; }
+@media(max-width: 600px) {
+ .accountSurface .badgesItemHeader { padding: 18px; }
+ .accountSurface .badgesSkillsList { padding: 20px 18px 6px; }
+ .accountSurface .badgesSkillRow { grid-template-columns: 20px minmax(0, 1fr); gap: 8px 11px; }
+ .accountSurface .badgesSkillState { grid-column: 2; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px; text-align: left; }
+ .accountSurface .badgesTitle { font-size: 17px; }
+}
+
+/* Mobile account controls use consistent sizing and full-width disclosure headers. */
+@media (max-width: 900px) {
+  .accountSurface .accountBookingsSwitcher {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+    padding: 4px;
+    width: 100%;
+  }
+  .accountSurface .accountBookingsSwitcherButton {
+    min-width: 0;
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 6px;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .accountSurface .mobileSections { gap: 12px; }
+  .accountSurface .mobileSectionCard {
+    border: 1px solid #e6ddec;
+    border-radius: 14px;
+    background: #fff;
+    overflow: hidden;
+  }
+  .accountSurface .mobileSectionCard[data-open='true'] { border-color: #cbb4df; }
+  .accountSurface .mobileSectionHeader { padding: 0; gap: 0; }
+  .accountSurface .mobileSectionHeaderActive { background: #f5effa; border-bottom: 1px solid #e9dff1; }
+  .accountSurface .mobileSectionToggle {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) 20px;
+    gap: 12px;
+    width: 100%;
+    min-height: 78px;
+    padding: 16px 14px;
+    border: 0;
+    color: #3e2d4b;
+  }
+  .mobileSectionIcon {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: #f1eaf8;
+    color: #75449b;
+  }
+  .mobileSectionLabel { display: grid; gap: 4px; text-align: left; }
+  .mobileSectionLabel strong { font-size: 15px; font-weight: 650; line-height: 1.4; }
+  .mobileSectionLabel > span { font-size: 12px; font-weight: 400; color: #72617d; line-height: 1.5; }
+  .accountSurface .mobileSectionChevron { color: #79578f; justify-self: end; }
+  .accountSurface .mobileSectionToggle:focus-visible { outline: 3px solid #a383c5; outline-offset: -3px; border-radius: 12px; }
+  .accountSurface .mobileSectionContent[hidden] { display: none; }
+  .accountSurface .mobileSectionContentOpen { padding: 16px; max-height: none; transform: none; transition: none; }
+  .mobileSectionToolbar { display: flex; padding: 4px 0 16px; border-bottom: 1px solid #eee8f4; margin-bottom: 16px; }
+  .accountSurface .mobileSectionToolbar .editButton { display: inline-flex; flex: 1 0 auto; width: 100%; align-items: center; justify-content: center; gap: 9px; min-height: 46px; padding: 12px 16px; border-radius: 9px; font-size: 13px; line-height: 1.5; }
+  .accountSurface .mobileSectionToolbar .editButton svg { flex-shrink: 0; }
+  .accountSurface .mobileSectionCard .profileRow { padding: 14px 0; gap: 5px; }
+  .accountSurface .mobileSectionCard .profileRow span:first-child { font-size: 12px; color: #73617f; }
+  .accountSurface .mobileSectionCard .profileRow span:last-child { font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+  .accountSurface .mobileSectionCard .profileRow:last-child { border-bottom: 0; }
+  .accountSurface .profileSurface .childIdentityRow { gap: 12px; align-items: center; }
+  .accountSurface .profileSurface .childIdentityBlock { min-width: 0; }
+  .accountSurface .profileSurface .childNameLarge { font-size: 20px; overflow-wrap: anywhere; }
+  .accountSurface .profileSurface .childIdentityMeta { display: flex; flex-wrap: wrap; gap: 6px; line-height: 1.6; }
+  .accountSurface .childAccountActions { margin-top: 0; padding-top: 20px; gap: 14px; }
+  .accountSurface .removeChildButton { min-height: 44px; border-radius: 9px; font-size: 13px; }
+  .accountSurface .competitionBookingSummary { padding: 18px; gap: 16px; }
+  .accountSurface .competitionBookingName { font-size: 18px; overflow-wrap: anywhere; }
+  .accountSurface .competitionBookingExpand { min-height: 44px; padding: 12px 0 0; font-size: 13px; }
+  .accountSurface .competitionBookingContents { padding: 0 18px 18px; }
+  .accountSurface .competitionBookingClass { padding: 16px 0; row-gap: 6px; }
+  .accountSurface .addCompetitionClassButton { display: flex; justify-content: center; width: 100%; min-height: 44px; align-items: center; border-radius: 9px; }
+}
+@media (max-width: 360px) {
+  .accountSurface .mobileSectionToggle { gap: 9px; padding: 14px 10px; grid-template-columns: 32px minmax(0, 1fr) 18px; }
+  .mobileSectionIcon { width: 32px; height: 32px; }
+}
+
+.bookingAdditionNotice { margin-top: 16px; padding: 16px; border: 1px solid #dfd2eb; border-radius: 10px; background: #f8f4fc; color: #594568; }
+.bookingAdditionNotice p { margin: 0; font: 500 13px/1.7 system-ui, sans-serif; }
+.bookingAdditionNotice button { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; padding: 0; border: 0; background: transparent; color: #6737a1; font: 600 13px/1.5 system-ui, sans-serif; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.bookingAdditionNotice button:focus-visible { outline: 3px solid #a383c5; outline-offset: 3px; border-radius: 4px; }
+
+.bookingProgrammeLine { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.bookingEndingBadge { display: inline-flex; align-items: center; min-height: 26px; padding: 4px 9px; border: 1px solid #ddcbea; border-radius: 20px; background: #faf5ff; color: #70418d; font: 550 11px/1.4 system-ui, sans-serif; }
+.bookingEndingSummary { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 16px; border: 1px solid #ded4e9; border-radius: 11px; background: #ffffffd9; }
+.bookingEndingSummary > div { display: grid; align-content: start; gap: 5px; min-width: 0; }
+.bookingEndingSummary > div + div { padding-left: 18px; border-left: 1px solid #e8dfef; }
+.bookingEndingSummary .bookingEndingLabel { color: #74617e; font: 500 12px/1.5 system-ui, sans-serif; }
+.bookingEndingSummary > .bookingEndingLabel { grid-column: 1 / -1; }
+.bookingEndingSummary strong { color: #3c2a48; font: 650 15px/1.5 system-ui, sans-serif; }
+.bookingEndingSummary > div > span:not(.bookingEndingLabel) { color: #685674; font: 400 12px/1.5 system-ui, sans-serif; }
+@media(max-width: 600px) {
+  .bookingProgrammeLine { align-items: flex-start; gap: 7px; }
+  .bookingEndingSummary { grid-template-columns: 1fr; gap: 14px; padding: 14px; }
+  .bookingEndingSummary > div + div { padding: 14px 0 0; border-left: 0; border-top: 1px solid #e8dfef; }
+}
+.bookingActiveBadge { display: inline-flex; align-items: center; min-height: 26px; padding: 4px 9px; border: 1px solid #cbe6d8; border-radius: 20px; background: #f0f8f3; color: #286347; font: 550 11px/1.4 system-ui, sans-serif; }
+
+.nextBookedClass { grid-column: 1 / -1; display: flex; align-items: flex-start; gap: 11px; padding-top: 15px; border-top: 1px solid #36263f12; color: #70527e; }
+.nextBookedClass > svg { flex-shrink: 0; margin-top: 2px; }
+.nextBookedClass > div { display: grid; gap: 5px; }
+.nextBookedClass > div > span { color: #6e5b79; font: 400 12px/1.5 system-ui, sans-serif; }
+.nextBookedClass strong { color: #3c2a48; font: 600 15px/1.5 system-ui, sans-serif; }
+@media(max-width: 600px) { .nextBookedClass strong { font-size: 14px; } }
+.classBookingEnding { grid-column: 1 / -1; color: #795314; font: 550 12px/1.6 system-ui, sans-serif; }
+
+/* Booking actions stay visible independently of the class-list disclosure. */
+.bookingClassDisclosure { min-width: 0; }
+.bookingClassDisclosure[open] .competitionBookingChevron { transform: translateY(2px) rotate(225deg); }
+.accountSurface .bookingClassActions { display: flex; justify-content: flex-end; padding: 16px 22px; border-top: 1px solid #e8e0f0; background: #fff; }
+.accountSurface .bookingClassActions .addCompetitionClassButton { gap: 8px; background: #6c35c3; }
+.accountSurface .bookingClassActions .addCompetitionClassButton:hover { background: #5f2eb6; }
+.bookingClassActions .bookingAdditionNotice { width: 100%; margin-top: 0; }
+@media(max-width:650px) {
+ .accountSurface .bookingClassActions { padding: 14px 18px; }
+ .accountSurface .bookingClassActions .addCompetitionClassButton { width: 100%; }
+}

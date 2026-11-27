@@ -138,6 +138,9 @@ export default function MoveRecreationalBookingControl({
           </div>
 
           <div className="max-h-[52vh] overflow-y-auto px-4 py-4 sm:px-5">
+            <p className="mb-4 rounded-xl border border-[#ded2ef] bg-[#f7f2ff] p-3 text-sm leading-relaxed text-[#4f4265]">
+              This moves the booking immediately and keeps its subscription link. It does not change Stripe billing. Resolve any scheduled class cancellation or price change in Stripe before moving the booking.
+            </p>
             <div className="space-y-2" role="radiogroup" aria-label="Available recreational classes">
               {selectableOptions.map((option) => {
                 const isSelected = selectedClassId === option.id;

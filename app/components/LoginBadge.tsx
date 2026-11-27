@@ -8,7 +8,7 @@ import { supabase } from "@/lib/supabaseClient";
 import { useAuth } from "./auth/AuthProvider";
 
 export default function LoginBadge() {
-  const { user, loading, isAdmin } = useAuth();
+  const { user, loading, isAdmin, role } = useAuth();
   const [open, setOpen] = useState(false);
   const [logoutLoading, setLogoutLoading] = useState(false);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -191,6 +191,7 @@ export default function LoginBadge() {
                 <span>Account</span>
               </Link>
             </li>
+            {role === 'coach' && <li><Link href="/manage-classes" className={`${menuItemClass} text-[#302545]`} role="menuitem">Manage classes</Link></li>}
             {isAdmin ? (
               <>
                 <li>

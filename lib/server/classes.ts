@@ -19,6 +19,7 @@ export type RecreationalClassRow = {
 
 export type CompetitionPricingRow = {
   hoursPerWeek: number | string | null;
+  monthlyPrice: number | string | null;
   stripePriceId: string | null;
 };
 
@@ -53,7 +54,7 @@ const getRecreationalClassesCached = unstable_cache(
     return (data ?? []) as RecreationalClassRow[];
   },
   ["recreational-classes-catalog"],
-  { revalidate: 60 }
+  { revalidate: 60, tags: ['class-schedules'] }
 );
 
 export async function getRecreationalClasses(): Promise<RecreationalClassRow[]> {
@@ -91,7 +92,7 @@ const getCompetitionClassesCached = unstable_cache(
     return (data ?? []) as RecreationalClassRow[];
   },
   ["competition-classes-catalog"],
-  { revalidate: 60 }
+  { revalidate: 60, tags: ['class-schedules'] }
 );
 
 export async function getCompetitionClasses(): Promise<RecreationalClassRow[]> {
@@ -117,7 +118,7 @@ const getCompetitionPricingCached = unstable_cache(
 
     const { data, error } = await serviceRole
       .from("CompetitionPricing")
-      .select("hoursPerWeek,stripePriceId")
+      .select("hoursPerWeek,monthlyPrice,stripePriceId")
       .order("hoursPerWeek", { ascending: true });
 
     if (error) {
@@ -127,7 +128,7 @@ const getCompetitionPricingCached = unstable_cache(
     return (data ?? []) as CompetitionPricingRow[];
   },
   ["competition-pricing-catalog"],
-  { revalidate: 60 }
+  { revalidate: 60, tags: ['class-schedules'] }
 );
 
 export async function getCompetitionPricing(): Promise<CompetitionPricingRow[]> {

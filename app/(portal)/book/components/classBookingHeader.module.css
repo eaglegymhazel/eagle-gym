@@ -1,0 +1,36 @@
+.header { --accent: #7443a1; --tint: #f2ebfa; --label: #633b81; display: grid; gap: 22px; padding: 0 16px; color: #35263e; font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+.header[data-programme='recreational'] { --accent: #2d8479; --tint: #eaf5f3; --label: #24685e; }
+.header * { font-family: inherit; }
+.backLink { display: inline-flex; align-items: center; gap: 8px; width: fit-content; min-height: 44px; color: #70527e; font-size: 13px; font-weight: 500; text-decoration: none; }
+.backLink:hover { color: #54257e; text-decoration: underline; text-underline-offset: 4px; }
+.backLink:focus-visible { outline: 3px solid #ad8bc8; outline-offset: 4px; border-radius: 5px; }
+.headingRow { display: flex; align-items: flex-start; justify-content: space-between; gap: 32px; padding: 0 0 26px; border-bottom: 1px solid #e5dceb; }
+.titleBlock { min-width: 0; max-width: 650px; }
+.titleBlock h1 { margin: 0; color: #35263e; font-size: clamp(25px, 2.6vw, 32px); font-weight: 650; line-height: 1.25; letter-spacing: -.04em; }
+.titleBlock p { margin: 12px 0 0; color: #75657f; font-size: 14px; line-height: 1.8; }
+.childIdentity { display: flex; align-items: center; flex: 0 1 275px; gap: 12px; min-width: 210px; padding: 14px 16px; border: 1px solid #e4dbea; border-radius: 12px; background: #fff; border-top: 3px solid var(--accent); }
+.avatar { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; background: var(--tint); color: var(--label); font-size: 14px; font-weight: 650; }
+.childIdentity > div { display: grid; gap: 4px; min-width: 0; }
+.childLabel { color: #82718d; font-size: 11px; line-height: 1.5; }
+.childIdentity strong { color: #3d2b49; font-size: 15px; font-weight: 600; line-height: 1.5; overflow-wrap: anywhere; }
+.currentClasses { padding: 20px; border: 1px solid #e4dbea; border-radius: 13px; background: #fff; }
+.currentHeading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.currentHeading h2 { display: inline-flex; align-items: center; gap: 9px; margin: 0; color: #51405f; font-size: 14px; font-weight: 600; line-height: 1.5; }
+.currentHeading h2 svg { color: var(--accent); flex-shrink: 0; }
+.currentHeading p { margin: 0; color: #7a6886; font-size: 12px; line-height: 1.5; }
+.currentHeading p > span { padding: 0 5px; }
+.currentClasses ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; list-style: none; margin: 16px 0 0; padding: 0; }
+.currentClasses li { display: grid; gap: 8px; padding: 14px; border: 1px solid #eee7f4; border-radius: 9px; background: #fcfafd; }
+.currentClasses li > strong { color: #44314e; font-size: 14px; font-weight: 600; line-height: 1.5; }
+.currentClasses li > div { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px; color: #7a6886; font-size: 12px; line-height: 1.6; }
+@media(max-width: 700px) {
+ .header { padding: 0; gap: 14px; }
+ .headingRow { flex-direction: column; gap: 18px; padding-bottom: 22px; }
+ .titleBlock h1 { font-size: 27px; }
+ .titleBlock p { margin-top: 10px; font-size: 13px; line-height: 1.8; }
+ .childIdentity { flex: initial; width: 100%; min-width: 0; padding: 13px 14px; }
+ .currentClasses { padding: 16px; }
+ .currentClasses ul { grid-template-columns: 1fr; gap: 10px; margin-top: 14px; }
+ .currentClasses li { padding: 12px 14px; }
+}
+.header > ol { margin: 0; }

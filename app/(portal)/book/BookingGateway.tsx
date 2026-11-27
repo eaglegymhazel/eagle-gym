@@ -1,158 +1,42 @@
-"use client";
+﻿"use client";
 
-type BookingGatewayProps = {
-  childId: string;
-  competitionEligible: boolean;
-  isSwitchingChild: boolean;
-};
+import { useRouter } from "next/navigation";
+import { ArrowRight, Check, LockKeyhole, Sparkles, Trophy } from "lucide-react";
+import styles from "./bookingPortal.module.css";
 
-export default function BookingGateway({
-  childId,
-  competitionEligible,
-  isSwitchingChild,
-}: BookingGatewayProps) {
+type Props = { childId: string; competitionEligible: boolean; isSwitchingChild: boolean };
+
+export default function BookingGateway({ childId, competitionEligible, isSwitchingChild }: Props) {
+  const router = useRouter();
   return (
-    <div className="relative flex flex-col overflow-hidden rounded-[24px] md:flex-row">
-      <div className="pointer-events-none absolute inset-0">
-        <div className="absolute -left-10 top-16 h-28 w-28 rounded-full bg-[radial-gradient(circle,_rgba(200,170,255,0.14),_transparent_70%)] blur-lg" />
-        <div className="absolute right-12 bottom-10 h-32 w-32 rounded-full bg-[radial-gradient(circle,_rgba(124,92,255,0.12),_transparent_70%)] blur-lg" />
-      </div>
-
-      <div className="relative flex min-h-[35vh] flex-1 items-start justify-start overflow-hidden px-8 py-10 text-left md:min-h-[32rem]">
-        <div className="absolute inset-0 bg-[linear-gradient(160deg,_rgba(246,236,255,0.98),_rgba(228,210,250,0.92))]" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-[56px] bg-[linear-gradient(90deg,_transparent,_rgba(124,58,237,0.22))]" />
-        <div className="pointer-events-none absolute -left-20 top-8 h-64 w-64 rounded-full bg-[radial-gradient(circle,_rgba(200,170,255,0.18),_transparent_70%)] blur-2xl" />
-        <div className="pointer-events-none absolute right-10 top-1/4 h-52 w-52 rounded-full bg-[radial-gradient(circle,_rgba(255,222,186,0.14),_transparent_70%)] blur-2xl" />
-        <div className="pointer-events-none absolute inset-y-0 right-0 w-[32px] bg-[linear-gradient(90deg,_transparent,_rgba(124,58,237,0.14))] md:block" />
-        <div className="relative mt-4 flex h-full min-w-0 max-w-sm flex-col items-start gap-3 md:ml-6 md:mt-4">
-          <span className="text-sm font-extrabold uppercase tracking-[0.3em] text-[#6c35c3]">
-            Recreational
-          </span>
-          <h2 className="text-[clamp(36px,3.4vw,48px)] font-black leading-[1.02] text-[#1f1a25]">
-            <span className="block">Multi-Sports</span>
-            <span className="block">Academy</span>
-          </h2>
-          <div className="mt-3 space-y-3 text-sm font-medium leading-6 text-[#2E2A33]/70">
-            <p>Fun, confidence-building classes for all levels.</p>
-            <p>
-              These classes are designed for children who want to take part in the sport with or
-              without the intention of going further, the classes are fun and structured working on
-              basic gymnastic moves.
-            </p>
-            <p>Gymnasts get to use the apparatus and will work on B.A.G.A. badge work.</p>
-          </div>
-          <div className="mt-5 flex w-full justify-center md:mt-auto md:pt-4">
-            <button
-              type="button"
-              disabled={isSwitchingChild}
-              onClick={() =>
-                window.location.assign(`/book/recreational?childId=${encodeURIComponent(childId)}`)
-              }
-              className={`group inline-flex h-[56px] w-[260px] items-center justify-center rounded-full bg-[#6c35c3] px-6 text-sm font-semibold !text-white shadow-[0_18px_40px_-18px_rgba(108,53,195,0.85)] transition-colors hover:bg-[#5325a3] ${
-                isSwitchingChild
-                  ? "cursor-not-allowed opacity-60 shadow-none hover:bg-[#6c35c3]"
-                  : "cursor-pointer"
-              }`}
-            >
-              Book Recreational
-              <span className="ml-2 inline-block !text-white transition-transform duration-300 group-hover:translate-x-1">
-                {"\u2192"}
-              </span>
-            </button>
-          </div>
+    <div className={styles.programmes}>
+      <article className={styles.card + " " + styles.recreational}>
+        <div className={styles.cardTop}><span className={styles.programmeIcon}><Sparkles size={25} aria-hidden="true" /></span><span className={styles.tag}>All levels welcome</span><div className={styles.programmeHeading}><p className={styles.academy}>Multi-Sports Academy</p><h3>Recreational gymnastics</h3></div></div>
+        <div className={styles.cardBody}>
+          <p className={styles.description}>A fun, structured introduction to gymnastics, with space to learn, grow and enjoy the sport.</p>
+          <ul className={styles.features}>
+            <li><Check size={17} aria-hidden="true" />Build confidence and basic gymnastics skills</li>
+            <li><Check size={17} aria-hidden="true" />Learn using gymnastics apparatus</li>
+            <li><Check size={17} aria-hidden="true" />Work towards B.A.G.A. badges</li>
+          </ul>
         </div>
-      </div>
-
-      <div className="relative flex min-h-[35vh] flex-1 items-start justify-start overflow-hidden px-8 py-10 text-left md:min-h-[32rem]">
-        <div className="absolute inset-0 bg-[linear-gradient(135deg,_rgba(24,12,62,0.98),_rgba(68,40,140,0.96))]" />
-        <div className="pointer-events-none absolute inset-y-0 left-0 w-[56px] bg-[linear-gradient(270deg,_transparent,_rgba(210,190,255,0.24))]" />
-        <div className="pointer-events-none absolute right-0 top-0 h-64 w-64 rounded-full bg-[radial-gradient(circle,_rgba(170,140,255,0.16),_transparent_70%)] blur-2xl" />
-        <div className="pointer-events-none absolute left-12 bottom-12 h-52 w-52 rounded-full bg-[radial-gradient(circle,_rgba(110,80,230,0.14),_transparent_70%)] blur-2xl" />
-        <div className="pointer-events-none absolute bottom-0 right-0 h-56 w-56 rounded-full bg-[radial-gradient(circle,_rgba(120,90,220,0.12),_transparent_70%)] blur-2xl" />
-        <div className="pointer-events-none absolute inset-y-0 left-0 w-[32px] bg-[linear-gradient(270deg,_transparent,_rgba(210,190,255,0.18))] md:block" />
-        <div className="relative mt-4 flex h-full min-w-0 max-w-sm flex-col items-start gap-3 md:ml-6 md:mt-4">
-          <span className="text-sm font-extrabold uppercase tracking-[0.3em] !text-white">
-            Competition
-          </span>
-          <h2
-            style={{ color: "#ffffff", WebkitTextFillColor: "#ffffff" }}
-            className="text-[clamp(36px,3.4vw,48px)] font-black leading-[1.02] !text-white break-words"
-          >
-            <span
-              className="break-words"
-              style={{ color: "#ffffff", WebkitTextFillColor: "#ffffff" }}
-            >
-              Eagle Gymnastics
-            </span>
-            <br />
-            <span style={{ color: "#ffffff", WebkitTextFillColor: "#ffffff" }}>Academy</span>
-          </h2>
-          <div
-            className="mt-3 space-y-3 text-sm font-medium leading-6"
-            style={{ color: "#ffffff", WebkitTextFillColor: "#ffffff" }}
-          >
-            <p>
-              Invite-only training for children in the recreational programme who demonstrate the
-              ability, commitment, and potential to progress to competitive gymnastics. Selection
-              is at the discretion of the coaching team.
-            </p>
-            <p>For more information or to discuss this pathway, speak with a coach.</p>
-          </div>
-          {competitionEligible ? (
-            <div className="mt-5 flex w-full justify-center md:mt-auto md:pt-4">
-              <button
-                type="button"
-                disabled={isSwitchingChild}
-                onClick={() =>
-                  window.location.assign(`/book/competition?childId=${encodeURIComponent(childId)}`)
-                }
-                className={`group inline-flex h-[56px] w-[260px] items-center justify-center rounded-full bg-white px-6 text-sm font-semibold text-[#2b1b4f] shadow-[0_18px_40px_-18px_rgba(12,8,30,0.7)] transition-colors hover:bg-white/95 ${
-                  isSwitchingChild ? "cursor-not-allowed opacity-60 shadow-none" : "cursor-pointer"
-                }`}
-              >
-                Book Competition
-                <span className="ml-2 inline-block transition-transform duration-300 group-hover:translate-x-1">
-                  {"\u2192"}
-                </span>
-              </button>
-            </div>
-          ) : (
-            <div className="mt-5 flex w-full justify-center md:mt-auto md:pt-4">
-              <button
-                type="button"
-                disabled
-                className="inline-flex h-[56px] w-[260px] cursor-not-allowed items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-[#2b1b4f] opacity-60 shadow-none"
-              >
-                <svg
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  className="text-[#2b1b4f]"
-                  aria-hidden="true"
-                >
-                  <rect
-                    x="5"
-                    y="11"
-                    width="14"
-                    height="9"
-                    rx="2"
-                    stroke="#2b1b4f"
-                    strokeWidth="1.6"
-                  />
-                  <path
-                    d="M8 11V9a4 4 0 118 0v2"
-                    stroke="#2b1b4f"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                  />
-                </svg>
-                Invite-only
-              </button>
-            </div>
-          )}
+        <div className={styles.cardFooter}><p>Choose from the available class days and times.</p><button type="button" disabled={isSwitchingChild} onClick={() => router.push("/book/recreational?childId=" + encodeURIComponent(childId))} className={styles.cta}>Explore recreational classes<ArrowRight size={18} aria-hidden="true" /></button></div>
+      </article>
+      <article className={styles.card + " " + styles.competition}>
+        <div className={styles.cardTop}><span className={styles.programmeIcon}><Trophy size={25} aria-hidden="true" /></span><span className={styles.tag}>{competitionEligible ? <Check size={14} aria-hidden="true" /> : <LockKeyhole size={14} aria-hidden="true" />}{competitionEligible ? "Invited to book" : "By invitation"}</span><div className={styles.programmeHeading}><p className={styles.academy}>Eagle Gymnastics Academy</p><h3>Competition gymnastics</h3></div></div>
+        <div className={styles.cardBody}>
+          <p className={styles.description}>Focused training for gymnasts ready to develop their skills and progress towards competitive gymnastics.</p>
+          <ul className={styles.features}>
+            <li><Check size={17} aria-hidden="true" />Progress from the recreational programme</li>
+            <li><Check size={17} aria-hidden="true" />Develop ability, commitment and potential</li>
+            <li><Check size={17} aria-hidden="true" />Selected by our coaching team</li>
+          </ul>
         </div>
-      </div>
+        <div className={styles.cardFooter}>
+          <p>{competitionEligible ? "Your child is invited to book competition classes." : "Booking opens once your child has been invited by a coach."}</p>
+          <button type="button" disabled={!competitionEligible || isSwitchingChild} onClick={() => router.push("/book/competition?childId=" + encodeURIComponent(childId))} className={styles.cta}>{competitionEligible ? "Explore competition classes" : "Invitation required"}{competitionEligible ? <ArrowRight size={18} aria-hidden="true" /> : <LockKeyhole size={17} aria-hidden="true" />}</button>
+        </div>
+      </article>
     </div>
   );
 }

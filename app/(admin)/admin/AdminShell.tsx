@@ -5,7 +5,9 @@ import dynamic from "next/dynamic";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { createPortal } from "react-dom";
-import { CalendarDays, ClipboardList, Clock3, Gift, LayoutDashboard, Mail, Users } from "lucide-react";
+import { CalendarDays, ClipboardList, Clock3, Gift, LayoutDashboard, Link2, Mail, Users } from "lucide-react";
+import ManageClassesPanel from "@/components/admin/ManageClassesPanel";
+import UpcomingCancellations from "@/components/UpcomingCancellations";
 import styles from "@/app/(portal)/(protected)/account/account.module.css";
 import type { Child } from "@/components/admin/mockChildren";
 import type { Session } from "@/components/admin/mockSessions";
@@ -29,7 +31,10 @@ type AdminTabKey =
   | "waiting"
   | "missed-payments"
   | "birthday-parties"
-  | "calendar-events";
+  | "calendar-events"
+  | "cancellations"
+  | "manage-classes"
+  | "unlinked-bookings";
 
 type StudentDirectoryView = "current" | "archived";
 
@@ -42,6 +47,9 @@ type NavItem = {
 
 const navItems: NavItem[] = [
   { key: "home", label: "Admin Home", icon: LayoutDashboard },
+  { key: "manage-classes", label: "Manage Classes", icon: CalendarDays, description: "Update class capacity." },
+  { key: "cancellations", label: "Upcoming Cancellations", icon: Clock3, description: "Review scheduled subscription cancellations and see when each child's bookings will end." },
+  { key: 'unlinked-bookings', label: 'Unlinked Bookings', icon: Link2, description: 'Review class bookings missing a Stripe link and connect them to an existing subscription.' },
   {
     key: "contact-lists",
     label: "Contact Lists",
@@ -114,6 +122,9 @@ const MissedPaymentsPanel = dynamic(() => import("./MissedPaymentsPanel"), {
   loading: () => <AdminPanelSkeleton />,
 });
 const WaitlistPanel = dynamic(() => import("./WaitlistPanel"), {
+  loading: () => <AdminPanelSkeleton />,
+});
+const UnlinkedBookingsPanel = dynamic(() => import('@/components/admin/UnlinkedBookingsPanel'), {
   loading: () => <AdminPanelSkeleton />,
 });
 
@@ -203,7 +214,7 @@ export default function AdminShell({
       tabParam === "waiting" ||
       tabParam === "missed-payments" ||
       tabParam === "birthday-parties" ||
-      tabParam === "calendar-events" ||
+      tabParam === "calendar-events" || tabParam === "cancellations" || tabParam === "manage-classes" || tabParam === "unlinked-bookings" ||
       tabParam === "home"
     ) {
       return tabParam;
@@ -272,6 +283,9 @@ export default function AdminShell({
   };
 
   const cardTitle = useMemo(() => {
+    if (tab === "cancellations") return "Upcoming Cancellations";
+    if (tab === "manage-classes") return "Manage Classes";
+    if (tab === 'unlinked-bookings') return 'Unlinked Bookings';
     if (tab === "home") return "Admin Portal";
     if (tab === "contact-lists") return "Contact Lists";
     if (tab === "students") return "Student Management";
@@ -296,7 +310,7 @@ export default function AdminShell({
     isSummerCampRegisterTab ||
     isMissedPaymentsTab ||
     isBirthdayPartiesTab ||
-    isCalendarEventsTab ||
+    isCalendarEventsTab || tab === "cancellations" || tab === "manage-classes" || tab === 'unlinked-bookings' ||
     tab === "waiting";
   const adminToolItems = navItems.filter((item) => item.key !== "home");
 
@@ -356,7 +370,7 @@ export default function AdminShell({
         ref={mobileTriggerRef}
         type="button"
         onClick={() => setIsMobileNavOpen(true)}
-        className="inline-flex h-11 min-w-[82px] items-center justify-center gap-1.5 rounded-xl border border-black/10 bg-white px-3 text-[#2f2442] shadow-sm transition hover:bg-[#f7f4fb] active:bg-[#f1edf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6e2ac0]/40 sm:min-w-[92px] sm:gap-2 sm:px-4 xl:hidden"
+        className="inline-flex h-11 min-w-[82px] items-center justify-center gap-1.5 rounded-xl border border-black/10 bg-white px-3 text-[#2f2442] shadow-sm transition hover:bg-[#f7f4fb] active:bg-[#f1edf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6e2ac0]/40 sm:min-w-[92px] sm:gap-2 sm:px-4 min-[1152px]:hidden"
         aria-label="Open admin navigation"
         aria-expanded={isMobileNavOpen}
       >
@@ -392,11 +406,11 @@ export default function AdminShell({
       </header>
 
       <div
-        className={`${styles.settings} !grid-cols-[minmax(0,1fr)] xl:!grid-cols-[minmax(240px,280px)_minmax(0,1fr)]`}
+        className={`${styles.settings} !grid-cols-[minmax(0,1fr)] min-[1152px]:!grid-cols-[minmax(240px,280px)_minmax(0,1fr)]`}
         style={{ gap: "16px" }}
       >
         <nav
-          className={`${styles.settingsNav} hidden border-r border-[#6c35c3]/16 pr-4 xl:block`}
+          className={`${styles.settingsNav} hidden border-r border-[#6c35c3]/16 pr-4 min-[1152px]:block`}
           aria-label="Admin dashboard sections"
         >
           <ul>
@@ -420,12 +434,12 @@ export default function AdminShell({
         <section className={`${styles.settingsContent} px-1 md:px-0`}>
           <div
             className={
-              isFlatContentTab
+              (tab === 'cancellations' || tab === 'manage-classes' || tab === 'unlinked-bookings') ? 'w-full border-0 bg-transparent p-0' : isFlatContentTab
                 ? "w-full border-0 bg-white p-3"
                 : styles.card
             }
           >
-            {tab !== "home" ? (
+            {tab !== "home" && tab !== "cancellations" && tab !== "manage-classes" && tab !== 'unlinked-bookings' ? (
               <div className={isFlatContentTab ? "mb-3 border-b border-[#e6e0ee] pb-3" : styles.cardHeader}>
                 <div>
                   <h2 className={isFlatContentTab ? "text-base font-semibold text-[#2a203c]" : ""}>
@@ -449,13 +463,13 @@ export default function AdminShell({
                         key={`home-${item.key}`}
                         type="button"
                         onClick={() => navigateToTab(item.key)}
-                        className="group relative min-h-40 overflow-hidden rounded-xl border border-[#e6e0ee] bg-white p-4 text-left transition hover:border-[#cbb6ea] hover:bg-[#fcfaff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6e2ac0]/35"
+                        className="group relative flex min-h-40 flex-col items-start overflow-hidden rounded-xl border border-[#e6e0ee] bg-white p-4 text-left transition hover:border-[#cbb6ea] hover:bg-[#fcfaff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6e2ac0]/35"
                       >
                         <span
                           aria-hidden
                           className="pointer-events-none absolute inset-y-3 left-0 w-[3px] rounded-r-full bg-[#6e2ac0] opacity-0 transition-opacity group-hover:opacity-100"
                         />
-                        <span className="mb-3 inline-flex h-10 w-10 items-center justify-center rounded-lg border border-[#e2d8f0] bg-[#faf7ff] text-[#6e2ac0]">
+                        <span className="mb-3 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#e2d8f0] bg-[#faf7ff] text-[#6e2ac0]">
                           <Icon className="h-4 w-4" aria-hidden="true" />
                         </span>
                         <span className="block text-sm font-semibold text-[#24193a]">
@@ -473,6 +487,9 @@ export default function AdminShell({
               </div>
             ) : null}
 
+            {tab === "manage-classes" ? <ManageClassesPanel /> : null}
+            {tab === "cancellations" ? <UpcomingCancellations /> : null}
+            {tab === 'unlinked-bookings' ? <UnlinkedBookingsPanel /> : null}
             {tab === "contact-lists" ? <ContactListsPanel /> : null}
 
             {tab === "students" ? (
@@ -545,7 +562,7 @@ export default function AdminShell({
         ? createPortal(
             <AnimatePresence>
               {isMobileNavOpen ? (
-                <div className="fixed inset-0 z-[90] xl:hidden" aria-hidden={false}>
+                <div className="fixed inset-0 z-[90] min-[1152px]:hidden" aria-hidden={false}>
                   <motion.button
                     type="button"
                     onClick={() => setIsMobileNavOpen(false)}

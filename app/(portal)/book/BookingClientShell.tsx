@@ -1,63 +1,38 @@
-"use client";
+﻿"use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import BookingProgress from "./components/BookingProgress";
 import BookingGateway from "./BookingGateway";
 import BookingChildPicker from "./BookingChildPicker";
+import styles from "./bookingPortal.module.css";
 
-type ChildItem = {
-  id: string;
-  firstName?: string | null;
-  lastName?: string | null;
-  dateOfBirth?: string | null;
-};
+type ChildItem = { id: string; firstName?: string | null; lastName?: string | null; dateOfBirth?: string | null };
+type Props = { childId: string; childName: string; children: ChildItem[]; competitionEligible: boolean };
 
-type BookingClientShellProps = {
-  childId: string;
-  childName: string;
-  children: ChildItem[];
-  competitionEligible: boolean;
-};
-
-export default function BookingClientShell({
-  childId,
-  children,
-  competitionEligible,
-}: BookingClientShellProps) {
-  const router = useRouter();
+export default function BookingClientShell({ childId, childName, children, competitionEligible }: Props) {
   const [pendingChildId, setPendingChildId] = useState<string | null>(null);
   const isSwitchingChild = pendingChildId !== null && pendingChildId !== childId;
-
-  const handleSelectChild = (newChildId: string) => {
-    setPendingChildId(newChildId);
-    window.location.replace(`/book?childId=${encodeURIComponent(newChildId)}`);
+  const handleSelectChild = (id: string) => {
+    setPendingChildId(id);
+    window.location.replace("/book?childId=" + encodeURIComponent(id));
   };
-
   return (
-    <div className="w-full">
-      <div className="mb-4">
-        <button
-          type="button"
-          onClick={() => router.push("/account")}
-          className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-none border border-[#cdbce8] bg-[#f7f2ff] px-4 text-sm font-semibold text-[#4f2390] transition hover:border-[#b398dd] hover:bg-[#f1e8ff] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6e2ac0]/35"
-        >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-          Back to account
-        </button>
-      </div>
-      <div className="mb-6 mt-1">
-        <BookingChildPicker
-          childId={childId}
-          childOptions={children}
-          onSelectChild={handleSelectChild}
-        />
-      </div>
-      <BookingGateway
-        childId={childId}
-        competitionEligible={competitionEligible}
-        isSwitchingChild={isSwitchingChild}
-      />
+    <div className={styles.portal} aria-busy={isSwitchingChild}>
+      <Link href="/account?tab=bookings" className={styles.back}><ArrowLeft size={16} aria-hidden="true" />Back to account</Link>
+      <header className={styles.heading}>
+        <div>
+          <p className={styles.eyebrow}>Eagle Gymnastics Academy</p>
+          <h1>Book classes</h1>
+          <p className={styles.intro}>Build confidence, learn new skills and find a class they’ll love.</p>
+        </div>
+        <BookingChildPicker childId={childId} childOptions={children} onSelectChild={handleSelectChild} disabled={isSwitchingChild} />
+      </header>
+      <BookingProgress step={1} />
+      <div className={styles.sectionHeading}><h2>Choose a programme</h2><p>Showing booking options for <strong>{childName}</strong>.</p></div>
+      <BookingGateway childId={childId} competitionEligible={competitionEligible} isSwitchingChild={isSwitchingChild} />
+      {isSwitchingChild && <p role="status" className={styles.loading}>Loading booking options…</p>}
     </div>
   );
 }

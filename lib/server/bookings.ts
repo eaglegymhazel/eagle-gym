@@ -1,3 +1,4 @@
+import { bookedClassEndTime } from "@/lib/classDisplay";
 import 'server-only'
 
 import { createServerClient } from '@supabase/ssr'
@@ -17,6 +18,7 @@ export type BookingSummary = {
 }
 
 export type AccountBookingSummary = {
+  classId?: string | null
   bookingKind: 'class' | 'summer-camp' | 'birthday-party'
   childId: string | null
   programme: 'recreational' | 'competition' | null
@@ -138,8 +140,8 @@ const getBillingSummariesForSubscriptionsCached = unstable_cache(
   ): Promise<AccountBillingSummary[]> => {
     if (!subscriptionPairsKey) return []
 
-    const recreationalSecret = process.env.LIVE_REC_STRIPE_SECRET_KEY?.trim() || null
-    const competitionSecret = process.env.LIVE_COMP_STRIPE_SECRET_KEY?.trim() || null
+    const recreationalSecret = (process.env.NODE_ENV === 'production' ? process.env.LIVE_REC_STRIPE_SECRET_KEY : process.env.TEST_REC_STRIPE_SECRET_KEY)?.trim() || null
+    const competitionSecret = (process.env.NODE_ENV === 'production' ? process.env.LIVE_COMP_STRIPE_SECRET_KEY : process.env.TEST_COMP_STRIPE_SECRET_KEY)?.trim() || null
 
     const pairs = subscriptionPairsKey
       .split('|')
@@ -167,7 +169,7 @@ const getBillingSummariesForSubscriptionsCached = unstable_cache(
     return results.filter((item): item is AccountBillingSummary => !!item)
   },
   ['billing-summaries-for-subscriptions'],
-  { revalidate: 60 }
+  { revalidate: 60, tags: ['class-schedules'] }
 )
 
 export async function getBillingSummariesForSubscriptions(
@@ -217,7 +219,7 @@ const getActiveBookingsForChildrenCached = unstable_cache(
     const { data, error } = await serviceRole
       .from('Bookings')
       .select(
-        'childId,status,created_at,Classes(className,weekday,startTime,endTime,durationMinutes)'
+        'childId,status,created_at,bookedDurationMinutes,Classes(className,weekday,startTime,endTime,durationMinutes)'
       )
       .in('childId', childIds)
       .eq('status', 'active')
@@ -247,7 +249,7 @@ const getActiveBookingsForChildrenCached = unstable_cache(
         className: cls?.className ?? null,
         weekday: cls?.weekday ?? null,
         startTime: cls?.startTime ?? null,
-        endTime: cls?.endTime ?? null,
+        endTime: bookedClassEndTime(cls?.startTime, row.bookedDurationMinutes, cls?.endTime),
         campDate: null,
         createdAt: row.created_at ?? null,
         durationMinutes:
@@ -293,7 +295,7 @@ const getActiveBookingsForChildrenCached = unstable_cache(
     return map
   },
   ['active-bookings-for-children'],
-  { revalidate: 30 }
+  { revalidate: 30, tags: ['class-schedules'] }
 )
 
 export async function getActiveBookingsForChildren(
@@ -334,7 +336,7 @@ async function getActiveBookingsForAccountFresh(
     const { data, error } = await serviceRole
       .from('Bookings')
       .select(
-        'childId,status,created_at,bookingType,stripeSubscriptionId,Classes(className,weekday,startTime,endTime,durationMinutes,isCompetitionClass)'
+        'classId,childId,status,created_at,bookingType,stripeSubscriptionId,bookedDurationMinutes,Classes(className,weekday,startTime,endTime,durationMinutes,isCompetitionClass)'
       )
       .in('childId', childIds)
       .eq('status', 'active')
@@ -363,6 +365,7 @@ async function getActiveBookingsForAccountFresh(
           : 'recreational'
       bookings.push({
         bookingKind: 'class',
+        classId: row.classId,
         childId: row.childId,
         programme,
         stripeSubscriptionId: row.stripeSubscriptionId?.trim() ?? null,
@@ -371,9 +374,11 @@ async function getActiveBookingsForAccountFresh(
         startTime: cls?.startTime ?? null,
         endTime: cls?.endTime ?? null,
         durationMinutes:
-          typeof cls?.durationMinutes === 'number'
-            ? cls.durationMinutes
-            : cls?.durationMinutes ?? null,
+          typeof row.bookedDurationMinutes === 'number'
+            ? row.bookedDurationMinutes
+            : typeof cls?.durationMinutes === 'number'
+              ? cls.durationMinutes
+              : cls?.durationMinutes ?? null,
         campDate: null,
         createdAt: row.created_at ?? null,
         status: row.status ?? null,
@@ -464,7 +469,7 @@ async function getActiveBookingsForAccountFresh(
 const getActiveBookingsForAccountCached = unstable_cache(
   getActiveBookingsForAccountFresh,
   ['active-bookings-for-account'],
-  { revalidate: 30 }
+  { revalidate: 30, tags: ['class-schedules'] }
 )
 
 export async function getActiveBookingsForAccount(

@@ -1,0 +1,40 @@
+﻿const fs = require("fs");
+const vm = require("vm");
+const assert = require("node:assert/strict");
+const ts = require("typescript");
+function load(file, dependencies = {}) {
+  const loadedModule = { exports: {} };
+  const code = ts.transpileModule(fs.readFileSync(file, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
+  vm.runInNewContext(code, { module: loadedModule, exports: loadedModule.exports, require: name => dependencies[name] ?? require(name), Intl, Date, Math, Number, JSON, Set }, { filename: file });
+  return loadedModule.exports;
+}
+const { nextBookedClass } = load("lib/nextBookedClass.ts");
+const { classAdditionProration } = load("lib/classAdditionProration.ts", { "@/lib/nextBookedClass": { nextBookedClass } });
+const unix = value => Date.parse(value) / 1000;
+const start = unix("2026-11-23T13:00:00Z"), end = unix("2026-12-23T13:00:00Z");
+const monday = { classId: "mon", weekday: "Monday", startTime: "14:00", weight: 120 };
+const tuesday = { classId: "tue", weekday: "Tuesday", startTime: "14:00", weight: 180 };
+function calc(classes, amount, at) { return classAdditionProration(classes, amount, start, end, unix(at)); }
+let result = calc([tuesday], 10000, "2026-11-24T13:00:00Z");
+assert.equal(result.sessions[0].remainingOccurrences, 5); assert.equal(result.amount, 10000);
+result = calc([tuesday], 10000, "2026-12-01T13:59:59Z");
+assert.equal(result.sessions[0].remainingOccurrences, 4); assert.equal(result.amount, 10000);
+result = calc([tuesday], 10000, "2026-12-01T14:00:00Z");
+assert.equal(result.sessions[0].remainingOccurrences, 3); assert.equal(result.amount, 7500);
+assert.equal(result.sessions[0].firstClassAt, unix("2026-12-08T14:00:00Z"));
+assert.equal(calc([tuesday], 10000, "2026-12-08T14:00:00Z").amount, 5000);
+assert.equal(calc([tuesday], 10000, "2026-12-15T14:00:00Z").amount, 2500);
+assert.equal(calc([tuesday], 10000, "2026-12-22T14:00:00Z").amount, 0);
+assert.equal(calc([monday, tuesday], 10000, "2026-12-07T14:00:00Z").amount, 6500);
+assert.equal(calc([tuesday, monday], 10000, "2026-12-07T14:00:00Z").amount, 6500);
+assert.equal(calc([{...monday,weight:1}, {...tuesday,weight:1}], 4000, "2026-12-07T14:00:00Z").amount, 2500);
+assert.equal(calc([tuesday], 0, "2026-12-01T14:00:00Z").amount, 0);
+assert.equal(calc([tuesday], 1, "2026-12-01T14:00:00Z").amount, 1);
+const boundary = classAdditionProration([tuesday], 10000, start, unix("2026-12-01T14:00:00Z"), unix("2026-11-30T13:00:00Z"));
+assert.equal(boundary.amount, 0);
+const dst = classAdditionProration([tuesday], 10000, unix("2026-10-01T00:00:00Z"), unix("2026-11-01T00:00:00Z"), unix("2026-10-19T12:00:00Z"));
+assert.equal(dst.sessions[0].firstClassAt, unix("2026-10-20T13:00:00Z")); assert.equal(dst.sessions[0].remainingOccurrences, 2);
+const holiday = classAdditionProration([monday], 10000, unix("2026-12-01T00:00:00Z"), unix("2027-01-01T00:00:00Z"), unix("2026-12-23T00:00:00Z"));
+assert.equal(holiday.sessions[0].remainingOccurrences, 1); assert.equal(holiday.amount, 2500);
+assert.throws(() => calc([{...tuesday, weekday:"Invalid"}], 10000, "2026-12-01T13:00:00Z"));
+console.log("Passed: four/five cap, 3/2/1/0 sessions, same-day cutoff, weighted multiple additions, selection order, exclusive renewal boundary, UK DST and holiday weeks.");

@@ -1,3 +1,4 @@
+import { ENROLLED_BOOKING_STATUSES } from '@/lib/enrolledBookingStatus';
 import RegisterSheetClient from "./RegisterSheetClient";
 import { supabaseAdmin } from "@/lib/admin";
 import { isBeforeSaveWindow, isRegisterLocked, shouldBypassSaveWindow } from "@/lib/server/registerLock";
@@ -23,6 +24,7 @@ type ClassRow = {
 
 type BookingRow = {
   childId: string | null;
+  bookedDurationMinutes: number | null;
 };
 
 type ChildRow = {
@@ -67,7 +69,7 @@ type RegisterEntryRow = {
   isCollected: boolean | null;
 };
 
-const ACTIVE_BOOKING_STATUSES = ["active", "confirmed", "current"] as const;
+const ACTIVE_BOOKING_STATUSES = ENROLLED_BOOKING_STATUSES;
 
 function toNullableNumber(value: number | string | null): number | null {
   if (typeof value === "number") return Number.isFinite(value) ? value : null;
@@ -236,12 +238,17 @@ export default async function RegisterDetailPage({
 
   const { data: bookingRows } = await supabaseAdmin
     .from("Bookings")
-    .select("childId")
+    .select('childId,"bookedDurationMinutes"')
     .eq("classId", classId)
     .in("status", [...ACTIVE_BOOKING_STATUSES]);
 
   const activeBookings = (bookingRows ?? []) as BookingRow[];
   const childIds = [...new Set(activeBookings.map((row) => row.childId).filter(Boolean))] as string[];
+  const bookedDurationByChildId = new Map(
+    activeBookings
+      .filter((row): row is BookingRow & { childId: string } => typeof row.childId === "string")
+      .map((row) => [row.childId, row.bookedDurationMinutes])
+  );
 
   let childrenById = new Map<string, ChildRow>();
   let medicalByChildId: Awaited<ReturnType<typeof getMedicalInfoForChildren>> = {};
@@ -274,6 +281,7 @@ export default async function RegisterDetailPage({
       return {
         id: childId,
         fullName: `${firstName} ${lastName}`.trim() || "Unknown student",
+        bookedDurationMinutes: bookedDurationByChildId.get(childId) ?? null,
         requiresPickup: toRequiresPickup(child?.pickedUp),
         hasMedicalAlert,
         photographyAllowed: child?.photoConsent === true,
@@ -403,6 +411,7 @@ export default async function RegisterDetailPage({
       registerLabel={registerLabel}
       enrolledCount={students.length}
       students={students}
+      showCompetitionBookedDuration={classData?.isCompetitionClass === true}
       paymentFollowUps={paymentFollowUps}
       birthdayStudents={birthdayStudents}
       initialStatuses={initialStatuses}

@@ -1,9 +1,12 @@
+import { bookingAge, eligibleBookingAge } from "@/lib/bookingAge";
+import { getBookingReviewTime } from "@/lib/server/bookingReviewClock";
 import { getBookingContext } from "@/lib/server/bookingContext";
+import { supabaseAdmin } from '@/lib/admin';
+import { recreationalDisplayPrices } from '@/lib/server/recreationalStripePricing';
 import { getRecreationalClasses } from "@/lib/server/classes";
 import { getActiveBookingCountsForClassIds } from "@/lib/server/availability";
 import ReviewClient, { type ReviewClassItem } from "./ReviewClient";
 import {
-  DISPLAY_CLASS_MONTHLY_PRICE,
   isDisplayClass,
 } from "@/lib/recreationalClassPricing";
 
@@ -35,20 +38,6 @@ function parseSelection(rawClassIds: string | undefined) {
     uniqueIds.push(id);
   });
   return { uniqueIds, hasDuplicates: uniqueIds.length !== all.length };
-}
-
-function computeAge(dateOfBirth: string | null): number | null {
-  if (!dateOfBirth) return null;
-  const birthDate = new Date(dateOfBirth);
-  if (Number.isNaN(birthDate.getTime())) return null;
-  const today = new Date();
-  let age = today.getFullYear() - birthDate.getFullYear();
-  const hasBirthdayPassed =
-    today.getMonth() > birthDate.getMonth() ||
-    (today.getMonth() === birthDate.getMonth() &&
-      today.getDate() >= birthDate.getDate());
-  if (!hasBirthdayPassed) age -= 1;
-  return age >= 0 ? age : null;
 }
 
 function toNullableNumber(value: number | string | null): number | null {
@@ -156,6 +145,7 @@ export default async function RecreationalReviewPage({
 }: {
   searchParams?: SearchParams | Promise<SearchParams>;
 }) {
+  const reviewedAt = await getBookingReviewTime();
   const resolvedSearchParams = await searchParams;
   const childId = resolvedSearchParams?.childId;
   const parsedSelection = parseSelection(resolvedSearchParams?.classIds);
@@ -197,11 +187,11 @@ export default async function RecreationalReviewPage({
   }
 
   const childName = `${child.firstName ?? ""} ${child.lastName ?? ""}`.trim();
-  const childAge = computeAge(child.dateOfBirth ?? null);
+  const childAge = bookingAge(child.dateOfBirth);
 
   if (parsedSelection.uniqueIds.length === 0) {
     return (
-      <ReviewClient
+      <ReviewClient reviewedAt={reviewedAt}
         childId={childId}
         childName={childName || "Selected child"}
         initialItems={[]}
@@ -216,6 +206,10 @@ export default async function RecreationalReviewPage({
     .map((id) => classById.get(id))
     .filter((row): row is NonNullable<typeof row> => !!row);
   const classIdsFromRows = rows.map((row) => row.id);
+  const displayedPrices = await recreationalDisplayPrices(rows);
+  const { data: existing, error: existingError } = await supabaseAdmin.from('Bookings').select('classId').eq('accountId', bookingContext.accountId).eq('childId', child.id).eq('bookingType', 'recreational').eq('status', 'active');
+  if (existingError) throw new Error('Unable to check existing bookings.');
+  const bookedIds = new Set((existing ?? []).map(row => row.classId));
   const bookingCountsByClassId = await getActiveBookingCountsForClassIds(
     classIdsFromRows
   );
@@ -250,7 +244,7 @@ export default async function RecreationalReviewPage({
       const maxAge = toNullableNumber(row.maxAge);
       const ageInvalid =
         childAge != null && minAge != null && maxAge != null
-          ? !(minAge <= childAge && childAge <= maxAge)
+          ? !eligibleBookingAge(childAge, minAge, maxAge)
           : false;
 
       const displayClass = isDisplayClass(row);
@@ -264,22 +258,21 @@ export default async function RecreationalReviewPage({
           typeof row.durationMinutes === "number" ? row.durationMinutes : null,
         minAge,
         maxAge,
-        monthlyPrice: displayClass
-          ? DISPLAY_CLASS_MONTHLY_PRICE
-          : toNullableNumber(row.price),
+        monthlyPrice: displayedPrices.get(row.id) ?? null,
         spotsLeft,
         isCompetitionClass: !!row.isCompetitionClass,
         isDisplayClass: displayClass,
-        isUnavailable: spotsLeft != null && spotsLeft <= 0,
+        isUnavailable: bookedIds.has(row.id) || (spotsLeft != null && spotsLeft <= 0),
         ageInvalid,
       } satisfies ReviewClassItem;
     });
 
   return (
-    <ReviewClient
+    <ReviewClient reviewedAt={reviewedAt}
       childId={childId}
       childName={childName || "Selected child"}
       initialItems={reviewItems}
+      hasExistingBookings={bookedIds.size > 0}
       initialBackHref={buildBackHref(
         childId,
         reviewItems.map((item) => item.id)

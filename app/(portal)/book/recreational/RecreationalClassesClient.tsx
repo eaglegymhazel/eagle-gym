@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import ClassBookingHeader from "../components/ClassBookingHeader";
+import { ArrowRight } from "lucide-react";
 import DaySection from "./components/DaySection";
 import type { ClassCardItem, SelectedClassDetail, WeekdayGroup } from "./types";
 import { parseTimeToMinutes, WEEKDAY_ORDER } from "./utils";
@@ -13,6 +13,7 @@ type RecreationalClassesClientProps = {
   childName: string;
   groups: WeekdayGroup[];
   initialSelectedClassIds?: string[];
+  isAddingClasses?: boolean;
 };
 
 export { type WeekdayGroup, type ClassCardItem } from "./types";
@@ -29,6 +30,7 @@ export default function RecreationalClassesClient({
   childName,
   groups,
   initialSelectedClassIds = [],
+  isAddingClasses = false,
 }: RecreationalClassesClientProps) {
   const router = useRouter();
 
@@ -207,69 +209,24 @@ export default function RecreationalClassesClient({
     }
   };
 
-  if (groups.length === 0) {
-    return (
-      <div className="rounded-2xl border border-[#e8ddf8] bg-white p-8 text-center shadow-[0_14px_30px_-24px_rgba(42,32,60,0.42)]">
-        <h1 className="text-2xl font-black tracking-tight text-[#1f1a25] sm:text-3xl">
-          Recreational Classes
-        </h1>
-        <p className="mt-3 text-sm text-[#2E2A33]/75 sm:text-base">
-          No recreational classes available for {childName}.
-        </p>
-        <button
-          type="button"
-          onClick={() => router.push(`/book?childId=${encodeURIComponent(childId)}`)}
-          className="mt-6 inline-flex h-11 items-center justify-center rounded-full border border-[#d8c7f4] px-5 text-sm font-semibold text-[#5b2ca7] transition hover:bg-[#faf6ff]"
-        >
-          Back to booking
-        </button>
+  if (groups.length === 0 && !isAddingClasses) {
+    return <div className="mx-auto w-full max-w-5xl pb-8">
+      <ClassBookingHeader programme="recreational" childName={childName} adding={isAddingClasses} />
+      <div className="mx-0 mt-6 rounded-xl border border-[#e4dbea] bg-white p-5 sm:mx-4">
+        <p className="text-sm leading-7 text-[#655270]">{isAddingClasses ? 'There are no additional recreational classes available at the moment. Your current classes stay booked.' : 'No recreational classes are currently available for this child. Please contact the club for help.'}</p>
+        <button type="button" onClick={() => router.push("/book?childId=" + encodeURIComponent(childId))} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-[#6737a1] underline underline-offset-4">Back to booking</button>
       </div>
-    );
+    </div>;
   }
 
   return (
     <div className="pb-28 sm:pb-32">
       <div className="mx-auto w-full max-w-5xl space-y-4 sm:space-y-5">
-        <header className="space-y-3 sm:space-y-4">
-          <div className="pl-4">
-            <p className="text-[1.75rem] font-black uppercase tracking-[0.04em] text-[#1f7a3a] sm:text-[2.1rem]">
-              Recreational Classes
-            </p>
-          </div>
-          <div className="pl-4">
-            <div className="px-0.5 py-0.5">
-              <div className="inline-flex items-center rounded-full border border-[#6c35c3]/25 bg-white/85 px-4 py-1.5 text-sm font-semibold uppercase tracking-[0.18em] text-[#2a203c]/70 shadow-[0_12px_28px_-18px_rgba(31,26,37,0.5)] backdrop-blur">
-                Booking for{" "}
-                <span className="ml-1 font-bold text-[#2a203c]">
-                  {childName || "selected child"}
-                </span>
-              </div>
-            </div>
-          </div>
-          <div className="pl-4">
-            <Link
-              href="/account"
-              className="inline-flex items-center gap-2 rounded-full border border-[#d8c7f4] bg-white px-4 py-2 text-sm font-semibold text-[#5b2ca7] transition hover:bg-[#faf6ff]"
-            >
-              <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-              Back to account
-            </Link>
-          </div>
-          <div className="pl-4 pt-3 sm:pt-5">
-            <div className="max-w-4xl border-b border-[#d9cdef] pb-4">
-              <p className="text-sm leading-7 text-[#2E2A33]/76 sm:text-[15px]">
-                Select recreational classes below to book, multiple classes can
-                be selected at the same time. Price is calculated based on
-                total sessions selected.
-              </p>
-            </div>
-          </div>
-          {waitlistMessage ? (
-            <p className="pl-4 text-sm font-semibold text-[#2a203c]">{waitlistMessage}</p>
-          ) : null}
-        </header>
+        <ClassBookingHeader programme="recreational" childName={childName} adding={isAddingClasses} />
+        {waitlistMessage && <p role="status" className="px-0 text-sm leading-6 text-[#594568] sm:px-4">{waitlistMessage}</p>}
 
         <div className="pt-3 space-y-5 sm:pt-5 sm:space-y-6">
+          {groups.length === 0 && <p role="status" className="rounded-xl border border-[#e2d8ed] bg-white p-5 text-sm leading-6 text-[#473451]">{isAddingClasses ? 'There are no additional recreational classes available for this child’s age. Their existing bookings are unchanged. Please contact the club if you would like more class options.' : 'No recreational classes are currently available for this child’s age. Please contact the club for help.'}</p>}
           {groups.map((group) => (
             <DaySection
               key={group.weekday}

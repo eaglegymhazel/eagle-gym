@@ -34,9 +34,11 @@ export async function getOrCreateStripeCheckoutCustomer({
         const currentName = existingCustomer.name?.trim() || null;
         const currentAccountId = existingCustomer.metadata?.accountId ?? null;
 
+        if (currentAccountId && currentAccountId !== accountId) throw new Error("The billing customer does not belong to this account. Please contact the club.");
+
         if (
           currentEmail !== normalizedEmail ||
-          currentName !== (trimmedName ?? null) ||
+          !!trimmedName && currentName !== trimmedName ||
           currentAccountId !== accountId
         ) {
           await stripe.customers.update(existingCustomer.id, {
@@ -64,7 +66,7 @@ export async function getOrCreateStripeCheckoutCustomer({
   });
 
   const matchedCustomer =
-    listedCustomers.data.find((customer) => normalizeEmail(customer.email ?? "") === normalizedEmail) ??
+    listedCustomers.data.find((customer) => normalizeEmail(customer.email ?? "") === normalizedEmail && (!customer.metadata?.accountId || customer.metadata.accountId === accountId)) ??
     null;
 
   if (matchedCustomer) {

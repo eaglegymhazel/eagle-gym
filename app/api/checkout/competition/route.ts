@@ -1,3 +1,4 @@
+import { claimInitialCheckout, releaseInitialCheckout } from "@/lib/server/initialCheckoutLock";
 import Stripe from "stripe";
 import { NextResponse } from "next/server";
 import { supabaseAdmin } from "@/lib/admin";
@@ -12,10 +13,11 @@ import {
 import {
   type CompetitionBookingSelection,
 } from "@/lib/competitionBookingSelection";
+import { getCompetitionStripePriceId, getCompetitionStripeSecretKey } from "@/lib/server/competitionStripePricing";
 
 export const runtime = "nodejs";
 
-const stripeSecretKey = process.env.LIVE_COMP_STRIPE_SECRET_KEY;
+const stripeSecretKey = getCompetitionStripeSecretKey();
 const HOLD_MINUTES = 31;
 
 function getAppUrl(req: Request): string {
@@ -32,7 +34,11 @@ function toNullableNumber(value: number | string | null): number | null {
 }
 
 export async function POST(req: Request) {
+  if (req.headers.get('origin') && req.headers.get('origin') !== new URL(req.url).origin) return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
   let bookingGroupId = "";
+  let checkoutLock: { id: string; token: string } | null = null;
+  let checkoutWriteStarted = false;
+  let checkoutComplete = false;
 
   try {
     if (!stripeSecretKey) {
@@ -43,6 +49,7 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
+    const stripe = new Stripe(stripeSecretKey, { apiVersion: "2026-01-28.clover" });
     const draftId =
       typeof body?.draftId === "string" ? body.draftId.trim() : "";
     const rawSelections = Array.isArray(body?.selections)
@@ -56,6 +63,8 @@ export async function POST(req: Request) {
     if (bookingContext.status !== "existing") {
       return NextResponse.json({ error: "Account details not found" }, { status: 400 });
     }
+
+    if (body.acceptedTerms !== true) return NextResponse.json({ error: "Please read and accept the booking terms before continuing." }, { status: 400 });
 
     let selections: CompetitionBookingSelection[] = rawSelections;
     let draftRecord:
@@ -102,6 +111,23 @@ export async function POST(req: Request) {
       return NextResponse.json(
         { error: "This child is not eligible for competition bookings." },
         { status: 403 }
+      );
+    }
+
+    checkoutLock = await claimInitialCheckout(bookingContext.accountId, child.id, "competition");
+    const { data: existingCompetitionBookings, error: existingCompetitionError } = await supabaseAdmin
+      .from("Bookings")
+      .select("id,bookingType,Classes(isCompetitionClass)")
+      .eq("accountId", bookingContext.accountId)
+      .eq("childId", child.id)
+      .eq("status", "active");
+    if (existingCompetitionError) {
+      return NextResponse.json({ error: existingCompetitionError.message }, { status: 500 });
+    }
+    if ((existingCompetitionBookings ?? []).some(row => row.bookingType === "competition" || (Array.isArray(row.Classes) ? row.Classes[0] : row.Classes)?.isCompetitionClass === true)) {
+      return NextResponse.json(
+        { error: "This student already has competition classes. Use the add competition class flow to update their existing subscription." },
+        { status: 409 }
       );
     }
 
@@ -173,15 +199,11 @@ export async function POST(req: Request) {
 
     const totalHours = Number((totalMinutes / 60).toFixed(2));
     const competitionPricing = await getCompetitionPricing();
-    const priceId =
-      competitionPricing.find((row) => {
-        const hoursPerWeek = toNullableNumber(row.hoursPerWeek);
-        return (
-          hoursPerWeek != null &&
-          Math.abs(hoursPerWeek - totalHours) < 0.001 &&
-          !!row.stripePriceId?.trim()
-        );
-      })?.stripePriceId?.trim() || null;
+    const priceRow = competitionPricing.find((row) => {
+      const hoursPerWeek = toNullableNumber(row.hoursPerWeek);
+      return hoursPerWeek != null && Math.abs(hoursPerWeek - totalHours) < 0.001;
+    });
+    const priceId = priceRow ? await getCompetitionStripePriceId({ stripe, pricingRow: priceRow }) : null;
 
     if (!priceId) {
       return NextResponse.json(
@@ -190,7 +212,6 @@ export async function POST(req: Request) {
       );
     }
 
-    const stripe = new Stripe(stripeSecretKey, { apiVersion: "2026-01-28.clover" });
     const staleCheckoutStatus = await expireStaleClassCheckouts({
       stripe,
       accountId: bookingContext.accountId,
@@ -285,6 +306,8 @@ export async function POST(req: Request) {
     const appUrl = getAppUrl(req);
 
     const bookingMetadata = {
+        termsAcceptedAt: new Date().toISOString(),
+        cancellationNoticeDays: "30",
         childFirstName: (child.firstName ?? "").trim().slice(0, 500),
         childLastName: (child.lastName ?? "").trim().slice(0, 500),
         bookingType: "competition",
@@ -297,6 +320,7 @@ export async function POST(req: Request) {
         draftId: draftId || "",
     };
 
+    checkoutWriteStarted = true;
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       customer: stripeCustomerId,
@@ -307,12 +331,14 @@ export async function POST(req: Request) {
       cancel_url: `${appUrl}/book/competition/review?childId=${encodeURIComponent(draftRecord.childId)}&draftId=${encodeURIComponent(draftId)}`,
       metadata: bookingMetadata,
       subscription_data: { metadata: bookingMetadata },
-    });
+    }, { idempotencyKey: "initial-class-checkout-" + bookingGroupId });
 
     const { error: updateGroupError } = await supabaseAdmin
       .from("ClassBookingGroups")
       .update({
         stripeCheckoutSessionId: session.id,
+        stripeCustomerId,
+        holdExpiresAt: "infinity",
         updated_at: new Date().toISOString(),
       })
       .eq("id", bookingGroupId);
@@ -321,9 +347,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: updateGroupError.message }, { status: 500 });
     }
 
+    checkoutComplete = true;
     return NextResponse.json({ url: session.url });
   } catch (error) {
-    if (bookingGroupId) {
+    if (error instanceof Stripe.errors.StripeInvalidRequestError) checkoutWriteStarted = false;
+    if (bookingGroupId && !checkoutWriteStarted) {
       await supabaseAdmin
         .from("ClassBookingGroupItems")
         .update({ status: "cancelled", updated_at: new Date().toISOString() })
@@ -338,8 +366,14 @@ export async function POST(req: Request) {
     }
 
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Checkout failed" },
+      { error: checkoutWriteStarted ? "Your checkout is being checked. Please contact the club before starting another checkout." : error instanceof Error ? error.message : "Checkout failed" },
       { status: 500 }
     );
+  } finally {
+    if (checkoutLock && (!checkoutWriteStarted || checkoutComplete)) {
+      await releaseInitialCheckout(checkoutLock).catch(() => {});
+    } else if (checkoutLock && bookingGroupId) {
+      await supabaseAdmin.from("ClassBookingGroups").update({ holdExpiresAt: "infinity" }).eq("id", bookingGroupId).eq("status", "pending");
+    }
   }
 }

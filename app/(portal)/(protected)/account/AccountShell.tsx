@@ -1,6 +1,15 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import SubscriptionManagement from '@/components/SubscriptionManagement'
+import AccountAdditionConfirmation from '@/components/AccountAdditionConfirmation'
+import ChildBookingSections from '@/components/ChildBookingSections'
+import AccountClassBookingCard from '@/components/AccountClassBookingCard'
+import type { AccountSubscriptionStatus } from '@/lib/accountSubscriptionStatus'
+import { useAccountBillingCache } from '@/components/AccountBillingCache'
+import { UserRound, UsersRound, Pencil } from 'lucide-react'
+import { formatClassTimeRange } from '@/lib/classDisplay'
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import styles from "./account.module.css"
 import ChildrenClientPanel from "./_panels/ChildrenClientPanel"
@@ -41,6 +50,7 @@ type MedicalInformationRow = {
 }
 
 type BookingSummary = {
+  classId?: string | null
   bookingKind: "class" | "summer-camp" | "birthday-party"
   childId: string | null
   programme: "recreational" | "competition" | null
@@ -256,13 +266,7 @@ const formatPaidAmount = (value: number | null, currency = "GBP") => {
 }
 
 const formatTimeRange = (startTime: string | null, endTime: string | null) => {
-  if (startTime && endTime) return `${startTime}-${endTime}`
-  return startTime ?? endTime ?? "-"
-}
-
-const formatSubscriptionStatus = (value: string | null) => {
-  if (!value) return "-"
-  return value.replaceAll("_", " ")
+  return formatClassTimeRange(startTime, endTime)
 }
 
 const getBirthdayTurningAge = (dateOfBirth: string | null, slotDate: string | null) => {
@@ -288,6 +292,8 @@ function PanelSkeleton() {
 export default function AccountShell() {
   const router = useRouter()
   const searchParams = useSearchParams()
+  const bootstrapTab = searchParams.get('tab')
+  const bootstrapForceFresh = useRef(searchParams.get('refresh') === 'bookings')
   const [isMobileViewport, setIsMobileViewport] = useState(false)
   const [tab, setTab] = useState<TabKey>("details")
   const [loading, setLoading] = useState(true)
@@ -300,6 +306,28 @@ export default function AccountShell() {
   const [isChildModalOpen, setIsChildModalOpen] = useState(false)
   const [loadingChildDetails, setLoadingChildDetails] = useState(false)
   const [bookingsView, setBookingsView] = useState<BookingsViewKey>("classes")
+  const [subscriptionAdditions, setSubscriptionAdditions] = useState<Record<string, AccountSubscriptionStatus> | null>(null)
+  const [subscriptionCheckFailed, setSubscriptionCheckFailed] = useState(false)
+  const { read: readBilling, version: billingVersion } = useAccountBillingCache()
+  const loadedBillingVersion = useRef(-1)
+  useEffect(() => {
+    if (tab !== 'bookings' || bookingsView !== 'classes') return
+    if (loadedBillingVersion.current === billingVersion) return
+    let disposed = false
+    const check = async () => {
+      setSubscriptionCheckFailed(false)
+      try {
+        const result = await readBilling<{ subscriptions: AccountSubscriptionStatus[] }>('/api/account/subscriptions?view=booking-status')
+        const statuses: Record<string, AccountSubscriptionStatus> = {}
+        for (const sub of result.subscriptions) {
+          if (sub.subscriptionId && typeof sub.cancellationScheduled === 'boolean') statuses[sub.subscriptionId] = sub
+        }
+        if (!disposed) { loadedBillingVersion.current = billingVersion; setSubscriptionAdditions(statuses) }
+      } catch { if (!disposed) setSubscriptionCheckFailed(true) }
+    }
+    void check()
+    return () => { disposed = true }
+  }, [tab, bookingsView, readBilling, billingVersion])
   const [isEditingDetails, setIsEditingDetails] = useState(false)
   const [isSavingDetails, setIsSavingDetails] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -366,6 +394,8 @@ export default function AccountShell() {
 
   useEffect(() => {
     const requestedTab = searchParams.get("tab")
+    const requestedView = searchParams.get("view")
+    if (["classes", "billing", "summer-camps", "birthday-parties"].includes(requestedView ?? "")) setBookingsView(requestedView as BookingsViewKey)
     if (
       requestedTab === "details" ||
       requestedTab === "children" ||
@@ -389,13 +419,14 @@ export default function AccountShell() {
       setLoading(true)
       setError(null)
       try {
-        const forceFresh = searchParams.get("refresh") === "bookings"
-        const activeTab = searchParams.get("tab")
+        const forceFresh = bootstrapForceFresh.current
+        const activeTab = bootstrapTab
         const includeChildDetails =
           forceFresh || activeTab === "bookings" || activeTab === "children"
         const json = await loadBootstrap(includeChildDetails, () => isActive, forceFresh)
         if (json) {
           setData(json)
+          bootstrapForceFresh.current = false
         }
       } catch (err) {
         if (!isActive) return
@@ -408,7 +439,14 @@ export default function AccountShell() {
     return () => {
       isActive = false
     }
-  }, [loadBootstrap, searchParams])
+  }, [loadBootstrap, bootstrapTab])
+
+  const refreshAddedBookings = useCallback(async () => {
+    try {
+      const updated = await loadBootstrap(true, () => true, true)
+      if (updated) setData(updated)
+    } catch (error) { console.error('Unable to refresh added classes', error) }
+  }, [loadBootstrap])
 
   const rows = useMemo<DetailRow[]>(() => {
     if (!data || "error" in data || data.status !== "existing" || !data.account) {
@@ -441,6 +479,7 @@ export default function AccountShell() {
   const groupedBookings = useMemo(() => {
     const grouped = {
       classes: [] as BookingSummary[],
+      competitionByChild: new Map<string, BookingSummary[]>(),
       summerCamps: [] as BookingSummary[],
       birthdayParties: [] as BookingSummary[],
     }
@@ -451,6 +490,12 @@ export default function AccountShell() {
 
     data.accountBookings.forEach((booking) => {
       if (booking.bookingKind === "class") {
+        if (booking.programme === "competition" && booking.childId) {
+          const childBookings = grouped.competitionByChild.get(booking.childId) ?? []
+          childBookings.push(booking)
+          grouped.competitionByChild.set(booking.childId, childBookings)
+          return
+        }
         grouped.classes.push(booking)
         return
       }
@@ -470,6 +515,17 @@ export default function AccountShell() {
       )
     })
 
+    grouped.competitionByChild.forEach((childBookings) => {
+      childBookings.sort((a, b) => {
+        const aOrder = getNextClassOccurrenceSortValue(a)
+        const bOrder = getNextClassOccurrenceSortValue(b)
+        if (aOrder !== bOrder) return aOrder - bOrder
+        return `${a.weekday ?? ""}${a.startTime ?? ""}${a.className ?? ""}`.localeCompare(
+          `${b.weekday ?? ""}${b.startTime ?? ""}${b.className ?? ""}`
+        )
+      })
+    })
+
     grouped.summerCamps.sort((a, b) =>
       `${a.campDate ?? ""}${a.startTime ?? ""}`.localeCompare(
         `${b.campDate ?? ""}${b.startTime ?? ""}`
@@ -485,27 +541,36 @@ export default function AccountShell() {
     return grouped
   }, [data])
 
-  const billingSummaries = useMemo(() => {
-    if (!data || "error" in data || data.status !== "existing") return []
-    return [...data.accountBillingSummaries].sort((a, b) =>
-      a.programme.localeCompare(b.programme)
-    )
-  }, [data])
+  const classBookingGroups = useMemo(() => {
+    const groups: Array<{ key: string; childId: string | null; programme: 'competition' | 'recreational'; bookings: BookingSummary[] }> = []
+    groupedBookings.competitionByChild.forEach((bookings, childId) => groups.push({ key: 'competition-' + childId, childId, programme: 'competition', bookings }))
+    for (const booking of groupedBookings.classes) {
+      const programme = booking.programme === 'competition' ? 'competition' : 'recreational'
+      const key = programme + '-' + (booking.childId ?? 'unknown')
+      const group = groups.find(group => group.key === key)
+      if (group) group.bookings.push(booking)
+      else groups.push({ key, childId: booking.childId, programme, bookings: [booking] })
+    }
+    return groups.sort((a, b) => a.programme.localeCompare(b.programme) || (childNameById.get(a.childId ?? '') ?? '').localeCompare(childNameById.get(b.childId ?? '') ?? ''))
+  }, [groupedBookings, childNameById])
 
   const availableBookingsViews = useMemo(() => {
     const views: Array<{ key: BookingsViewKey; label: string }> = []
-    if (groupedBookings.classes.length > 0) views.push({ key: "classes", label: "Class bookings" })
-    if (billingSummaries.length > 0) views.push({ key: "billing", label: "Billing" })
+    if (groupedBookings.classes.length > 0 || groupedBookings.competitionByChild.size > 0) {
+      views.push({ key: "classes", label: "Class bookings" })
+    }
+    views.push({ key: "billing", label: "Billing" })
     if (groupedBookings.summerCamps.length > 0) views.push({ key: "summer-camps", label: "Summer camps" })
     if (groupedBookings.birthdayParties.length > 0) views.push({ key: "birthday-parties", label: "Birthday parties" })
     return views
-  }, [billingSummaries.length, groupedBookings.birthdayParties.length, groupedBookings.classes.length, groupedBookings.summerCamps.length])
+  }, [groupedBookings.birthdayParties.length, groupedBookings.classes.length, groupedBookings.competitionByChild.size, groupedBookings.summerCamps.length])
 
   useEffect(() => {
     if (tab !== "bookings") return
+    if (!data || "error" in data || data.status !== "existing" || loadingChildDetails) return
     if (availableBookingsViews.some((item) => item.key === bookingsView)) return
     setBookingsView(availableBookingsViews[0]?.key ?? "classes")
-  }, [availableBookingsViews, bookingsView, tab])
+  }, [availableBookingsViews, bookingsView, tab, data, loadingChildDetails])
 
   useEffect(() => {
     if (!data || "error" in data || data.status !== "existing" || !data.account) {
@@ -701,14 +766,14 @@ export default function AccountShell() {
   ]
 
   return (
-    <div className={styles.page}>
+    <div className={`${styles.page} ${styles.accountSurface}`}>
       <header className={styles.pageHeader}>
         <div className={styles.accent} aria-hidden="true" />
         <div className={styles.pageTitleRow}>
           <div className={styles.pageTitleBlock}>
             <h1 className={styles.pageTitle}>Account</h1>
             <p className={styles.subheading}>
-              Manage your details and family profiles
+              Manage your account details
             </p>
             {data && "error" in data === false && data.devImpersonatedEmail ? (
               <p className={styles.devImpersonationBanner}>
@@ -759,7 +824,7 @@ export default function AccountShell() {
         </nav>
 
         <section className={styles.settingsContent}>
-          <div className={styles.card}>
+          <div className={`${styles.card} ${tab !== 'bookings' ? styles.profileSurface : ''}`}>
             {bookMessage ? (
               <div className={styles.bookMessage} role="status">
                 {bookMessage}
@@ -771,20 +836,21 @@ export default function AccountShell() {
                   tab === "children" ? styles.childrenCardHeader : ""
                 }`}
               >
-                <div>
+                <div className={styles.sectionHeading}>
+                  {tab !== 'bookings' && <span className={styles.sectionHeadingIcon} aria-hidden="true">{tab === 'children' ? <UsersRound size={22} /> : <UserRound size={22} />}</span>}
                   <h2>
                     {tab === "children"
                       ? "Children"
                       : tab === "bookings"
                         ? "Bookings"
-                        : "Account Details"}
+                        : "Account details"}
                   </h2>
                 </div>
                 {tab === "children" ? (
                   <div className={styles.headerAction}>
                     <button
                       type="button"
-                      className={`${styles.editButton} ${styles.saveButton}`}
+                      className={styles.addChildButton}
                       onClick={() => router.push("/account/children/add")}
                     >
                       Add Child
@@ -797,6 +863,7 @@ export default function AccountShell() {
                       className={styles.editButton}
                       onClick={handleEditToggle}
                     >
+                      <Pencil size={15} aria-hidden="true" />
                       {isEditingDetails ? "Cancel" : "Edit"}
                     </button>
                   </div>
@@ -918,6 +985,7 @@ export default function AccountShell() {
                     badgesByChildId={data.badgesByChildId}
                     onSelectionChange={setIsChildDetail}
                     onActiveChildChange={setActiveChildId}
+                    onChildArchived={(childId) => setData(previous => previous && !("error" in previous) && previous.status === "existing" ? { ...previous, children: previous.children.filter(child => child.id !== childId) } : previous)}
                   />
                   )
                 )}
@@ -926,10 +994,12 @@ export default function AccountShell() {
                     <PanelSkeleton />
                   ) : (
                   <div className={styles.accountBookingsLayout}>
+                    <AccountAdditionConfirmation onCompleted={refreshAddedBookings} onViewBilling={() => setBookingsView('billing')} />
                     {data.accountBookings.length === 0 ? (
-                      <p className={styles.accountBookingsEmpty}>
-                        There are no active bookings on this account right now.
-                      </p>
+                      <>
+                      <p className={styles.accountBookingsEmpty}>There are no active bookings on this account right now.</p>
+                      <SubscriptionManagement groupByChild={data.children.length > 1} />
+                      </>
                     ) : (
                       <>
                         {availableBookingsViews.length > 1 ? (
@@ -951,110 +1021,29 @@ export default function AccountShell() {
                           </div>
                         ) : null}
 
-                        {groupedBookings.classes.length > 0 && bookingsView === "classes" ? (
+                        {(groupedBookings.classes.length > 0 || groupedBookings.competitionByChild.size > 0) && bookingsView === "classes" ? (
                           <section className={styles.accountBookingsSection}>
                             <div className={styles.accountBookingsSectionHeader}>
                               <h3>Class bookings</h3>
-                              <p>Active recreational and competition class bookings.</p>
                             </div>
                             <div className={styles.accountBookingsGrid}>
-                              {groupedBookings.classes.map((booking, index) => (
-                                <article
-                                  key={`class-${booking.childId ?? "unknown"}-${booking.className ?? "class"}-${index}`}
-                                  className={styles.accountBookingCard}
-                                >
-                                  <div className={styles.accountBookingIntro}>
-                                    <div className={styles.accountBookingType}>
-                                      {booking.programme === "competition"
-                                        ? "Competition booking"
-                                        : "Recreational booking"}
-                                    </div>
-                                    <h3 className={styles.accountBookingTitle}>
-                                      <span className={styles.accountBookingChildName}>
-                                        {booking.childId ? childNameById.get(booking.childId) ?? "Child" : "Child"}
-                                      </span>
-                                    </h3>
-                                    <div className={styles.accountBookingPrimary}>
-                                      {booking.className ?? "Class booking"}
-                                    </div>
-                                  </div>
-                                  <div className={styles.accountBookingDetails}>
-                                    <div className={styles.accountBookingMeta}>
-                                      <span className={styles.accountBookingMetaLabel}>Day</span>
-                                      <span>{booking.weekday ?? "-"}</span>
-                                    </div>
-                                    <div className={styles.accountBookingMeta}>
-                                      <span className={styles.accountBookingMetaLabel}>Time</span>
-                                      <span>{formatTimeRange(booking.startTime, booking.endTime)}</span>
-                                    </div>
-                                    <div className={styles.accountBookingMeta}>
-                                      <span className={styles.accountBookingMetaLabel}>Duration</span>
-                                      <span>
-                                        {booking.durationMinutes != null
-                                          ? `${booking.durationMinutes} minutes`
-                                          : "-"}
-                                      </span>
-                                    </div>
-                                  </div>
-                                </article>
-                              ))}
+                              <ChildBookingSections enabled={data.children.length > 1} unit="class" entries={classBookingGroups.map(group => ({ key: group.key, childId: group.childId ?? group.key, childName: group.childId ? childNameById.get(group.childId) ?? "Child" : "Child", count: group.bookings.length, programme: group.programme, content: <AccountClassBookingCard
+                                key={group.key}
+                                programme={group.programme}
+                                childName={group.childId ? childNameById.get(group.childId) ?? 'Child' : 'Child'}
+                                bookings={group.bookings}
+                                subscriptions={[...new Set(group.bookings.map(booking => booking.stripeSubscriptionId).filter((id): id is string => !!id))].map(id => subscriptionAdditions?.[id]).filter((sub): sub is AccountSubscriptionStatus => !!sub)}
+                                onViewBilling={() => setBookingsView('billing')}
+                                additionNotice={group.bookings.some(booking => booking.stripeSubscriptionId && subscriptionAdditions?.[booking.stripeSubscriptionId]?.classCancellation) ? 'class-change' : subscriptionCheckFailed ? 'unavailable' : subscriptionAdditions === null ? 'checking' : group.bookings.some(booking => booking.stripeSubscriptionId && subscriptionAdditions[booking.stripeSubscriptionId]?.cancellationScheduled) ? 'ending' : group.bookings.some(booking => !booking.stripeSubscriptionId || subscriptionAdditions[booking.stripeSubscriptionId] === undefined) ? 'unavailable' : undefined}
+                                addClassHref={group.childId && (group.programme === 'recreational' || data.children.some(child => child.id === group.childId && child.competitionEligible)) ? `/book/${group.programme}?childId=${encodeURIComponent(group.childId)}` : undefined}
+                              /> }))} />
                             </div>
                           </section>
                         ) : null}
 
-                        {billingSummaries.length > 0 && bookingsView === "billing" ? (
+                        {bookingsView === "billing" ? (
                           <section className={styles.accountBookingsSection}>
-                            <div className={styles.accountBookingsSectionHeader}>
-                              <h3>Billing</h3>
-                              <p>Current subscription billing for your active class bookings.</p>
-                            </div>
-                            <div className={styles.accountBookingsGrid}>
-                              {billingSummaries.map((billing) => (
-                                <article
-                                  key={`${billing.programme}-${billing.subscriptionId}`}
-                                  className={styles.accountBookingCard}
-                                >
-                                  <div className={styles.accountBookingIntro}>
-                                    <div className={styles.accountBookingType}>
-                                      {billing.programme === "competition"
-                                        ? "Competition billing"
-                                        : "Recreational billing"}
-                                    </div>
-                                    <h3 className={styles.accountBookingTitle}>
-                                      {billing.programme === "competition"
-                                        ? "Competition subscription"
-                                        : "Recreational subscription"}
-                                    </h3>
-                                  </div>
-                                  <div className={styles.accountBookingDetails}>
-                                    <div className={styles.accountBookingMeta}>
-                                      <span className={styles.accountBookingMetaLabel}>Subscription status</span>
-                                      <span>{formatSubscriptionStatus(billing.subscriptionStatus)}</span>
-                                    </div>
-                                    <div className={styles.accountBookingMeta}>
-                                      <span className={styles.accountBookingMetaLabel}>Latest payment</span>
-                                      <span>{formatPaidAmount(billing.latestInvoiceAmountPence, billing.currency ?? "GBP") ?? "-"}</span>
-                                    </div>
-                                    <div className={styles.accountBookingMeta}>
-                                      <span className={styles.accountBookingMetaLabel}>Latest invoice</span>
-                                      <span>{formatAccountDate(billing.latestInvoiceDate)}</span>
-                                    </div>
-                                    <div className={styles.accountBookingMeta}>
-                                      <span className={styles.accountBookingMetaLabel}>Paid on</span>
-                                      <span>{formatAccountDate(billing.latestInvoicePaidAt)}</span>
-                                    </div>
-                                    <div className={styles.accountBookingMeta}>
-                                      <span className={styles.accountBookingMetaLabel}>Next payment</span>
-                                      <span>{formatPaidAmount(billing.nextInvoiceAmountPence, billing.currency ?? "GBP") ?? "-"}</span>
-                                    </div>
-                                    <div className={styles.accountBookingMeta}>
-                                      <span className={styles.accountBookingMetaLabel}>Next invoice date</span>
-                                      <span>{formatAccountDate(billing.nextInvoiceDate)}</span>
-                                    </div>
-                                  </div>
-                                </article>
-                              ))}
-                            </div>
+                            <SubscriptionManagement groupByChild={data.children.length > 1} />
                           </section>
                         ) : null}
 

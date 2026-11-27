@@ -132,7 +132,8 @@ export async function findResumableClassCheckout({
   bookingType: BookingType;
   selections: Selection[];
 }): Promise<ResumableClassCheckout> {
-  const expectedKeys = selections.map(selectionKey).sort();
+  const key = (selection: Selection) => bookingType === "recreational" ? selection.classId : selectionKey(selection);
+  const expectedKeys = selections.map(key).sort();
   const { data: groupData, error: groupError } = await supabaseAdmin
     .from("ClassBookingGroups")
     .select('id,"stripeCheckoutSessionId"')
@@ -165,22 +166,13 @@ export async function findResumableClassCheckout({
   const items = (itemData ?? []) as PendingItem[];
   for (const group of groups) {
     const groupItems = items.filter((item) => item.bookingGroupId === group.id);
-    const groupKeys = groupItems.map(selectionKey).sort();
+    const groupKeys = groupItems.map(key).sort();
     const isExactMatch =
       groupKeys.length === expectedKeys.length &&
       groupKeys.every((key, index) => key === expectedKeys[index]);
-    const requestedClassIds = new Set(
-      selections.map((selection) => selection.classId)
-    );
-    const hasOverlappingClass = groupItems.some((item) =>
-      requestedClassIds.has(item.classId)
-    );
-
-    if (!isExactMatch && !hasOverlappingClass) continue;
-    if (!group.stripeCheckoutSessionId) {
-      await cancelPendingGroup(group.id);
-      continue;
-    }
+    // Any open checkout for this child/programme can create a subscription,
+    // even if it contains entirely different classes. Do not leave both payable.
+    if (!group.stripeCheckoutSessionId) return { status: "processing" };
 
     const session = await stripe.checkout.sessions.retrieve(
       group.stripeCheckoutSessionId
@@ -203,6 +195,7 @@ export async function findResumableClassCheckout({
     if (session.status === "complete") {
       return { status: "processing" };
     }
+    if (session.status === "expired") await cancelPendingGroup(group.id);
   }
 
   return { status: "none" };

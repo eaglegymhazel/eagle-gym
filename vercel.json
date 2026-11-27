@@ -1,0 +1,11 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "customer-account-testing": false
+    }
+  },
+  "crons": [
+    { "path": "/api/cron/cancellations", "schedule": "*/15 * * * *" },
+    { "path": "/api/cron/account-emails", "schedule": "*/5 * * * *" }
+  ]
+}

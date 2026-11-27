@@ -51,6 +51,8 @@ export async function proxy(request: NextRequest) {
     pathname === "/site-access" ||
     pathname.startsWith("/api/site-gate/") ||
     pathname === "/api/stripe/webhook" ||
+    pathname === "/api/cron/cancellations" ||
+    pathname === "/api/cron/account-emails" ||
     pathname === "/api/sanity/revalidate" ||
     pathname.startsWith("/auth/");
 
@@ -89,6 +91,8 @@ export async function proxy(request: NextRequest) {
   }
 
   const hasOwnAuthCheck =
+    pathname === "/api/cron/cancellations" ||
+    pathname === "/api/cron/account-emails" ||
     pathname === "/api/auth/role" ||
     pathname === "/api/account/email" ||
     pathname.startsWith("/api/admin/") ||
