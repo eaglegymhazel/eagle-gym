@@ -913,3 +913,11 @@ User requested a shorter/clearer wait after adding a class and a meaningful conf
 4. Monitor recovery results, email outbox failures/review rows, and net._http_response joined to maintenance.account_email_recovery_requests. Cron SQL success does not prove HTTP success; provider acceptance does not prove inbox delivery.
 5. Before a rollback, pause the exact Supabase email job using cron.alter_job(jobid,active:=false), filtered by jobname retry_account_change_emails_every_five_minutes. Restore the above Vercel deployment only after assessing pending billing operations; verify resulting Vercel cron settings. Preserve additive tables, outbox records and audit data; no destructive down-migrations.
 6. Code rollback does not undo Stripe payments or schedules. If customers have used new additions or partial cancellations, reconcile those operations and arrange continued processing first: the legacy webhook cannot process the new schedules. Prefer a forward fix where rollback would strand pending billing changes. No rollback executed.
+
+## Supabase staging completed - 27 November 2026
+
+- Fresh CLI browser authorization restored administrative access to project nldpocldlrlydbytryoi. The earlier OAuth/CLI blocker is resolved through CLI access.
+- Inspected existing extensions and four maintenance jobs, then applied sql/stage_account_email_recovery.sql. Installed pg_net and created the protected email retry function/log table. Configured the encrypted Vault secret through the service-only RPC; no secret values printed.
+- Verified job 8, retry_account_change_emails_every_five_minutes, schedule */5 * * * *, active=false. The four existing jobs retain their schedules and active states. No email recovery HTTP calls made; no website deployment, job activation, booking changes or Stripe changes.
+- Read-only management queries cannot decrypt Vault values (permission denied for the internal decrypt function); verified encrypted secret presence instead. The privileged configuration RPC completed successfully. Endpoint execution remains a post-deployment check.
+- This supersedes the earlier Supabase authentication/staging blocker. Remaining release checks and the explicit deployment-approval requirement remain in force.
