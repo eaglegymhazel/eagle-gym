@@ -1,5 +1,17 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Isolated release configuration checks; no hosted jobs or emails run. */
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+test('booking reservations reject direct public/customer RPC access and preserve server execution',async t=>{
+ let PGlite;try{({PGlite}=require(path.join(os.tmpdir(),'EagleGym-archive-qa/node_modules/@electric-sql/pglite')))}catch{return t.skip('Isolated PostgreSQL dependency unavailable')}
+ const db=new PGlite();try{
+  await db.exec(`create role anon;create role authenticated;create role service_role;
+   create function create_recreational_class_booking_hold(uuid,uuid,uuid[],integer) returns void language sql as $$select$$;
+   create function create_competition_class_booking_hold(uuid,uuid,jsonb,integer) returns void language sql as $$select$$;`);
+  const sql=fs.readFileSync('sql/booking_hold_server_permissions.sql','utf8');await db.exec(sql);await db.exec(sql);
+  for(const signature of ['create_recreational_class_booking_hold(uuid,uuid,uuid[],integer)','create_competition_class_booking_hold(uuid,uuid,jsonb,integer)']){
+   for(const role of ['anon','authenticated','service_role'])assert.equal((await db.query("select has_function_privilege($1,$2,'EXECUTE') as allowed",[role,signature])).rows[0].allowed,role==='service_role');
+  }
+ }finally{await db.close()}
+});
 test('Vercel backup branch stays protected and only the approved daily recovery is scheduled',()=>{
  const config=JSON.parse(fs.readFileSync('vercel.json','utf8'));assert.equal(config.git.deploymentEnabled['customer-account-testing'],false);assert.equal(config.crons.length,1);assert.equal(config.crons[0].path,'/api/cron/cancellations');assert.equal(config.crons[0].schedule,'0 3 * * *');
 });

@@ -13,6 +13,7 @@
 # testing
 /coverage
 /.local-test-logs/
+/supabase/.temp/
 
 # next.js
 /.next/
