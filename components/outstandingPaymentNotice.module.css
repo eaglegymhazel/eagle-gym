@@ -1,0 +1,22 @@
+.notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 20px;
+  padding: 16px;
+  border: 1px solid #e8c885;
+  border-radius: 12px;
+  background: #fff9ed;
+  color: #573b12;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.icon { flex: 0 0 auto; margin-top: 2px; color: #916015; }
+.heading { margin: 0; font-size: 14px; font-weight: 700; line-height: 1.5; }
+.description { margin: 5px 0 10px; font-size: 14px; line-height: 1.65; }
+.link { display: inline-block; color: #573b12; font-size: 14px; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; }
+.link:hover { color: #302008; }
+.link:focus-visible { outline: 2px solid #916015; outline-offset: 4px; border-radius: 2px; }
+@media (max-width: 480px) {
+  .notice { margin: 16px; padding: 14px; gap: 10px; }
+}

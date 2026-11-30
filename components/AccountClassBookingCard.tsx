@@ -5,6 +5,7 @@ import { formatClassTimeRange } from '@/lib/classDisplay';
 import type { AccountSubscriptionStatus } from '@/lib/accountSubscriptionStatus';
 import { nextBookedClass } from '@/lib/nextBookedClass';
 import { CalendarDays, Plus } from 'lucide-react';
+import OutstandingPaymentNotice from './OutstandingPaymentNotice';
 
 const date = (value: number) => new Date(value * 1000).toLocaleDateString('en-GB', { timeZone: 'Europe/London', day: 'numeric', month: 'long', year: 'numeric' });
 
@@ -57,6 +58,7 @@ export default function AccountClassBookingCard({ programme, childName, bookings
       </div>
     </div>
     </details>
+    <OutstandingPaymentNotice statuses={subscriptions.map(sub => sub.subscriptionStatus)} />
     {(additionNotice || addClassHref) && <div className={styles.bookingClassActions}>
       {additionNotice ? <div className={styles.bookingAdditionNotice} role="status"><p>{additionNotice === 'ending' ? 'Reactivate your subscription to add another class.' : additionNotice === 'class-change' ? 'A class cancellation is scheduled. Manage this change in Billing before adding another class.' : additionNotice === 'checking' ? 'Checking your subscription...' : 'Check your subscription in Billing before adding another class.'}</p>{additionNotice !== 'checking' && <button type="button" onClick={onViewBilling}>{additionNotice === 'ending' ? 'Go to Billing to reactivate' : 'View billing'}</button>}</div> : addClassHref && <a className={styles.addCompetitionClassButton} href={addClassHref}><Plus size={16} aria-hidden="true" />Add {programme === 'competition' ? 'competition' : 'recreational'} class</a>}
     </div>}

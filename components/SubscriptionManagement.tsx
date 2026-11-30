@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import ChildBookingSections from './ChildBookingSections';
 import AccountDialog from './AccountDialog';
+import OutstandingPaymentNotice from './OutstandingPaymentNotice';
 import { useAccountBillingCache } from './AccountBillingCache';
 import type { SubscriptionPaymentCard } from '@/lib/server/subscriptionPaymentCard';
 import type { ClassCancellationDetails, ClassCancellationPreview } from '@/lib/classCancellationTypes';
@@ -214,6 +215,7 @@ export default function SubscriptionManagement({ groupByChild = false }: { group
         <div><p className={`${styles.programme} ${programmeStyles.programmeLabel}`}>{sub.programme === 'competition' ? 'Competition' : 'Recreational'}</p><h4 className={styles.studentName}>{sub.students.join(', ')}</h4></div>
         {sub.subscriptionStatus && <span className={`${styles.statusBadge} ${sub.subscriptionStatus === 'active' && !sub.cancellation?.scheduled ? styles.statusActive : ''}`}>{sub.subscriptionStatus === 'active' && !sub.cancellation?.scheduled && <CheckCircle2 size={14} aria-hidden="true" />}{sub.cancellation?.scheduled ? 'Ending' : sub.subscriptionStatus.replaceAll('_', ' ')}</span>}
       </header>
+      <OutstandingPaymentNotice statuses={[sub.subscriptionStatus]} />
       {sub.currency && <div className={styles.paymentOverview}>
         <div><p className={styles.overviewLabel}>Monthly price</p>{sub.monthlyAmount != null ? <p className={styles.monthlyPrice}>{money(sub.monthlyAmount, sub.currency)}<span> / month</span></p> : <p className={styles.unavailablePrice}>Contact the club for pricing</p>}</div>
         <div className={styles.nextPayment}><CalendarDays size={20} aria-hidden="true" /><div><p className={styles.overviewLabel}>{sub.cancellation?.scheduled ? 'Final payment' : 'Next renewal'}</p><p className={styles.paymentDate}>{sub.cancellation?.scheduled ? sub.cancellation.payments.length ? date(sub.cancellation.payments[sub.cancellation.payments.length - 1].date) : 'No further payments' : sub.nextRenewal ? date(sub.nextRenewal) : 'Date unavailable'}</p></div></div>
