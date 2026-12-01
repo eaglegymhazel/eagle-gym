@@ -1,5 +1,6 @@
 "use client";
 
+import HomeHero from "./HomeHero";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -28,12 +29,15 @@ export default function BannerSlideshow() {
   const primaryBookingHref = isLoggedIn ? "/book" : "/login?redirect=/book";
 
   useEffect(() => {
+    if (pathname === "/") return;
     const interval = window.setInterval(() => {
       setActiveIndex((current) => (current + 1) % slides.length);
     }, 4500);
 
     return () => window.clearInterval(interval);
-  }, []);
+  }, [pathname]);
+
+  if (pathname === "/") return <HomeHero />;
 
   return (
     <section
