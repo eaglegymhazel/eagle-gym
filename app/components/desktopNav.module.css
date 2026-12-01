@@ -1,0 +1,139 @@
+.desktop {
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+}
+.desktop .trigger {
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.055em;
+  padding: 10px 6px;
+  border-radius: 8px;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease;
+}
+.desktop .trigger:hover,
+.desktop .trigger[aria-expanded="true"] {
+  background: #f0e9fa;
+  color: #6431b9;
+}
+.desktop .trigger:after {
+  bottom: 1px;
+  width: 22px;
+}
+.desktop .trigger:hover:after,
+.desktop .trigger[aria-expanded="true"]:after {
+  width: 28px;
+}
+.chevron {
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  margin-left: 3px;
+  opacity: 0.7;
+}
+.chevron[data-open="true"] {
+  transform: rotate(180deg);
+  opacity: 1;
+}
+.dropdown {
+  width: 272px;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(10px) scale(0.97);
+  transform-origin: top center;
+  transition:
+    opacity 180ms ease,
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 260ms;
+}
+.dropdown[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 180ms ease,
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s;
+}
+.panel {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #e1d7ed;
+  border-radius: 16px;
+  background: linear-gradient(140deg, #fff 65%, #faf6ff);
+  box-shadow:
+    0 18px 45px -14px #34185333,
+    0 4px 12px -6px #3418531a;
+  padding: 10px 8px;
+}
+.panel:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 20px;
+  width: 36px;
+  height: 3px;
+  background: #6c35c3;
+  border-radius: 0 0 3px 3px;
+}
+.rings {
+  pointer-events: none;
+  position: absolute;
+  right: -18px;
+  top: -20px;
+  height: 86px;
+  width: auto;
+  opacity: 0.85;
+  transform-origin: top center;
+}
+.dropdown[data-open="true"] .rings {
+  animation: navRingsSettle 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.panel .item {
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.5;
+  min-height: 44px;
+  padding: 12px 14px;
+  opacity: 0;
+  transform: translateY(5px);
+  transition:
+    opacity 170ms ease,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 150ms ease;
+}
+.dropdown[data-open="true"] .item {
+  opacity: 1;
+  transform: translateY(0);
+}
+.panel .item:focus-visible {
+  outline: 2px solid #8e64ce;
+  outline-offset: -2px;
+}
+@keyframes navRingsSettle {
+  from {
+    transform: rotate(-8deg);
+  }
+  60% {
+    transform: rotate(3deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dropdown,
+  .chevron,
+  .panel .item {
+    transition: none !important;
+  }
+  .dropdown[data-open="true"] .rings {
+    animation: none;
+  }
+}

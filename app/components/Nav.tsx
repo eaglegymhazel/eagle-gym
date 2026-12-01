@@ -1,5 +1,6 @@
 "use client";
 
+import styles from "./desktopNav.module.css";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -204,7 +205,7 @@ export default function Nav({
           }}
         >
           <div
-            className="hidden items-center justify-center min-[1152px]:flex"
+            className={`hidden items-center justify-center min-[1152px]:flex ${styles.desktop}`}
             style={{ columnGap: "clamp(16px, 2vw, 32px)" }}
           >
             {resolvedNavItems.map((item) => {
@@ -236,6 +237,13 @@ export default function Nav({
                     key={dropdownKey}
                     className="relative"
                     onMouseEnter={() => setDesktopOpenDropdown(dropdownKey)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") {
+                        event.stopPropagation();
+                        event.currentTarget.querySelector("button")?.focus();
+                        setDesktopOpenDropdown(null);
+                      }
+                    }}
                     onMouseLeave={() => setDesktopOpenDropdown((current) => (current === dropdownKey ? null : current))}
                     onBlur={(event) => {
                       if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
@@ -247,6 +255,7 @@ export default function Nav({
                       type="button"
                       onFocus={() => setDesktopOpenDropdown(dropdownKey)}
                       className={[
+                        styles.trigger,
                         "relative inline-flex cursor-pointer items-center gap-1 whitespace-nowrap px-1 py-1 uppercase tracking-[0.06em]",
                         isRecreationalBooking
                           ? "text-[14px] font-medium xl:text-[15px]"
@@ -263,34 +272,39 @@ export default function Nav({
                       aria-expanded={isDesktopDropdownOpen}
                     >
                       {item.label}
-                      <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                      <ChevronDown className={`${styles.chevron} h-4 w-4`} data-open={isDesktopDropdownOpen} aria-hidden="true" />
                     </button>
                     <div
                       className={[
-                        "absolute left-1/2 top-full z-50 min-w-[240px] -translate-x-1/2 pt-3 transition duration-150 before:absolute before:inset-x-0 before:bottom-full before:h-4 before:content-['']",
+                        styles.dropdown,
+                        "absolute left-1/2 top-full z-50 min-w-[240px] -translate-x-1/2 pt-3 before:absolute before:inset-x-0 before:bottom-full before:h-4 before:content-['']",
                         isDesktopDropdownOpen
                           ? "pointer-events-auto opacity-100"
                           : "pointer-events-none opacity-0",
                       ].join(" ")}
+                      data-open={isDesktopDropdownOpen}
+                      inert={!isDesktopDropdownOpen}
                     >
-                      <div className="relative overflow-hidden rounded-2xl border border-[#ddd3eb] bg-white shadow-[0_16px_34px_-20px_rgba(31,20,50,0.45)]">
+                      <div className={styles.panel}>
                         <Image
                           src="/brand/ringdeco.png"
                           alt=""
                           width={128}
                           height={128}
                           aria-hidden="true"
-                          className="pointer-events-none absolute -top-[14px] -right-[30px] h-16 w-auto opacity-85"
+                          className={styles.rings}
                         />
                         <div className="py-1.5">
-                        {dropdownItems.map((dropdownItem) => {
+                        {dropdownItems.map((dropdownItem, index) => {
                           const isDropdownItemActive = pathname?.startsWith(dropdownItem.href);
                           return (
                             <Link
                               key={dropdownItem.key}
                               href={dropdownItem.href}
                               onClick={() => setDesktopOpenDropdown(null)}
+                              style={{ transitionDelay: isDesktopDropdownOpen ? `${35 + index * 35}ms` : "0ms" }}
                               className={[
+                                styles.item,
                                 dropdownMenuItemClass,
                                 isDropdownItemActive
                                   ? "bg-[#f6f0ff] font-semibold text-[#5b2ca7] before:scale-x-100 after:opacity-100 hover:bg-[#f1e8ff]"
@@ -313,6 +327,7 @@ export default function Nav({
                   key={item.key}
                   href={item.href}
                   className={[
+                    styles.trigger,
                     "relative whitespace-nowrap px-1 py-1 uppercase tracking-[0.06em]",
                     isRecreationalBooking
                       ? "text-[14px] font-medium xl:text-[15px]"

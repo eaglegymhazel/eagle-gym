@@ -976,3 +976,11 @@ Remaining checks requiring visibility or deployment:
 - Existing historical pages will also read their already-saved entries through this same corrected logic, but no old records are modified, backfilled or reconstructed. No separate archive tables added.
 - Eleven isolated real-page regressions cover both regular/camp locked rosters, departed children, exclusion of new joiners, saved pickup/attendance, editable saved registers, upcoming unsaved registers, missing history, read failures and competition history. Full suite passed 278 tests with no skips/failures; TypeScript, scoped ESLint and production build passed. Browser visual verification not performed. All billing/network services mocked in page tests; no hosted attendance writes, payments or customer emails.
 - Back up on customer-account-testing only. No website deployment or recovery-job activation authorised/performed.
+
+## Desktop navigation polish - 1 December 2026
+
+- Full homepage redesign was rejected and local checkout restored to customer-account-testing at 290c101. Subsequent request explicitly scopes work to the horizontal navigation only, retaining the gymnastics rings.
+- Added desktopNav.module.css and desktop-only Nav classes: refined typography/highlights, purple panel accent, softer border/shadow, subtle fade/slide/scale opening and closing, staggered link entrance, rotating chevrons and one short rings-settle animation. Reduced-motion mode removes animations. No homepage/footer/logo/account-position/mobile-menu design changes.
+- Closed desktop dropdowns are inert to prevent tabbing into invisible links. Escape closes a desktop dropdown and restores trigger focus. Existing routes, hover/focus handling, mobile drawer and its focus management preserved.
+- Firefox browser verified desktop open/link visibility, Escape/focus restoration, inert closed panels, mobile open/close, reduced-motion mode, and no page-level overflow at 390/1152/1280/1920/2560 widths. Inspected .local-test-logs/nav-polished-desktop.png. TypeScript/scoped lint, production build and all 278 tests passed. Screenshot/browser tooling remains ignored; no new runtime dependencies.
+- Isolated navigation commit on customer-account-testing can be reverted independently if rejected. No website deployment, data changes or scheduler activation.
