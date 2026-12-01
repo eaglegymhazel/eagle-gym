@@ -81,6 +81,7 @@
   box-shadow: 0 8px 22px #2e104a26;
   transition:
     box-shadow 220ms ease,
+    background-color 220ms ease,
     color 220ms ease;
 }
 .bookLabel {
@@ -106,8 +107,8 @@
   flex: 0 0 46px;
   height: 46px;
   border-radius: 10px;
-  background: #f0e8fb;
-  color: #6c35c3;
+  background: #6c35c3;
+  color: white;
   transition:
     background 220ms ease,
     color 220ms ease;
@@ -117,13 +118,14 @@
 }
 .book:hover,
 .book:focus-visible {
-  color: #6c35c3;
+  background: #6c35c3;
+  color: white;
   box-shadow: 0 12px 28px #2e104a3d;
 }
 .book:hover .bookArrow,
 .book:focus-visible .bookArrow {
-  background: #6c35c3;
-  color: white;
+  background: white;
+  color: #6c35c3;
 }
 .book:hover .bookLabel:after,
 .book:focus-visible .bookLabel:after {
