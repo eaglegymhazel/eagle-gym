@@ -83,18 +83,7 @@ export default function ReviewsSlider() {
     <section className={styles.section} aria-labelledby="family-reviews-title">
       <header className={styles.header}>
         <div>
-          <p className={styles.eyebrow}>
-            <span />
-            From our families
-          </p>
-          <h2 id="family-reviews-title">
-            Little moments.
-            <br />
-            <span>Lasting confidence.</span>
-          </h2>
-          <p className={styles.intro}>
-            Hear from the families who make Eagle their club.
-          </p>
+          <h2 id="family-reviews-title">Testimonials</h2>
         </div>
         <div className={styles.controls} aria-label="Browse family reviews">
           <button
@@ -170,14 +159,6 @@ export default function ReviewsSlider() {
         ))}
       </div>
       <footer className={styles.footer}>
-        <p>
-          <span className={styles.count}>
-            {String(position.index + 1).padStart(2, "0")}
-          </span>
-          <span className={styles.slash}>/</span>
-          {String(reviews.length).padStart(2, "0")}
-          <span className={styles.swipeHint}>Swipe to explore</span>
-        </p>
         <a href={googleReviewsUrl} target="_blank" rel="noopener noreferrer">
           Read more reviews <ArrowRight size={17} aria-hidden="true" />
           <span className={styles.srOnly}>(opens in a new tab)</span>

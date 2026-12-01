@@ -1030,3 +1030,17 @@ Remaining checks requiring visibility or deployment:
 - Intro hierarchy revised to From our families / Little moments. Lasting confidence. Manual controls, native swipe/scroll and arrow-key track navigation; no autoplay or duplicate slides. Disabled boundary controls, focus indicators, accessible review labels and external-link notice. Reduced-motion selects immediate scrolling and disables decorative transitions. ResizeObserver keeps boundaries/current position accurate; state updates skipped when unchanged.
 - Firefox checks at 320/390/768/1440/2560 verified next/previous movement, disabled end controls, all six review entries, page overflow and reduced-motion scrolling. Section screenshots inspected: ignored .local-test-logs/reviews-polished-2560.png and reviews-polished-390.png. TypeScript, scoped lint, production build and all 283 existing tests passed. No new runtime dependencies.
 - Homepage hero, navigation, booking, footer and backend untouched. Independently reversible testimonial commit on customer-account-testing. No deployment, billing action or hosted-data changes.
+
+## 2026-12-01 — Maintenance preparation (local only)
+- Reused SITE_GATE_ENABLED, SITE_GATE_PASSWORD and SITE_GATE_SECRET. No production settings changed and no deployment performed.
+- With SITE_GATE_ENABLED=true, visitors receive a branded maintenance response (HTTP 503, Retry-After, private/no-store, noindex); API actions return JSON 503. Private access is at /site-access and still requires normal account login afterwards.
+- Private access cookies are HttpOnly, Secure in production, SameSite=Lax, signed and expire after eight hours. Password/secret rotation revokes access. Use long random production password and secret, supplied through Vercel Sensitive environment settings before deployment. No credentials committed.
+- Stripe webhook, existing authenticated cron routes and signed Sanity revalidation remain reachable; their endpoint authentication is unchanged. Auth callbacks and all customer/admin actions require private access. Static assets remain public; this is website maintenance, not a shutdown of direct Supabase services or existing payment links.
+- Narrowed broad dotted-URL proxy bypass. Reject cross-origin unlock submissions and backslash/external return destinations.
+- Validation: scoped ESLint, TypeScript, and three focused automated gate tests passed. Deployment/production verification and visual browser verification remain later steps. Test routes covered public/account/booking/auth callbacks, dotted API path, API writes, private access and essential processing exceptions.
+
+### Maintenance access update
+Removed the eight-hour token and cookie expiry at the user's request. Signed access tokens have no timed expiry; the browser cookie is persistent (subject to browser retention/clearing). Password or secret rotation still invalidates existing access. Nothing deployed. Focused gate tests and scoped lint pass.
+
+### Maintenance page visual refinement
+Replaced the basic notice with a responsive branded layout: academy logo, purple maintenance badge, clearer heading, gymnastics rings illustration on desktop and dedicated email/phone buttons. Standalone HTML remains a 503 response. Reviewed Firefox screenshots at 1440px and 390px; no horizontal overflow. Scoped lint and three gate tests pass. Local only.

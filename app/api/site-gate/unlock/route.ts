@@ -10,11 +10,14 @@ import {
 function getSafeDestination(value: FormDataEntryValue | null): string {
   if (typeof value !== "string") return "/";
   const destination = value.trim();
-  if (!destination.startsWith("/") || destination.startsWith("//")) return "/";
+  if (!destination.startsWith("/") || destination.startsWith("//") || /[\\\\\r\n]/.test(destination)) return "/";
   return destination;
 }
 
 export async function POST(request: NextRequest) {
+  if (request.headers.get("origin") !== request.nextUrl.origin) {
+    return NextResponse.json({ error: "Please submit the access form from this website." }, { status: 403 });
+  }
   const formData = await request.formData();
   const password =
     typeof formData.get("password") === "string"
@@ -48,12 +51,15 @@ export async function POST(request: NextRequest) {
   }
 
   const response = NextResponse.redirect(new URL(destination, request.url), 303);
+  response.headers.set("Cache-Control", "private, no-store");
   response.cookies.set(SITE_GATE_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
     path: "/",
-    maxAge: 60 * 60 * 24 * 7,
+    // Persist across browser restarts; access is revoked by rotating the
+    // password or secret, rather than a timed testing session.
+    expires: new Date("9999-12-31T23:59:59Z"),
   });
   return response;
 }

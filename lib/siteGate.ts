@@ -45,16 +45,20 @@ export function hasSiteGateConfiguration(): boolean {
 
 export async function createSiteGateToken(): Promise<string | null> {
   const secret = process.env.SITE_GATE_SECRET?.trim();
-  if (!secret) return null;
-  return createSignature(ACCESS_MESSAGE, secret);
+  const password = process.env.SITE_GATE_PASSWORD?.trim();
+  if (!secret || !password) return null;
+  return createSignature(`${ACCESS_MESSAGE}:${password}`, secret);
 }
 
 export async function isValidSiteGateToken(
   token: string | undefined
 ): Promise<boolean> {
   if (!token) return false;
-  const expectedToken = await createSiteGateToken();
-  return !!expectedToken && constantTimeEqual(token, expectedToken);
+  const secret = process.env.SITE_GATE_SECRET?.trim();
+  const password = process.env.SITE_GATE_PASSWORD?.trim();
+  if (!secret || !password) return false;
+  const expected = await createSignature(`${ACCESS_MESSAGE}:${password}`, secret);
+  return constantTimeEqual(token, expected);
 }
 
 export async function isValidSiteGatePassword(

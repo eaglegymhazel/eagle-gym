@@ -1,4 +1,7 @@
 import { LockKeyhole } from "lucide-react";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Private website access", robots: { index: false, follow: false } };
 
 type SearchParams = {
   error?: string;
@@ -6,7 +9,7 @@ type SearchParams = {
 };
 
 function getSafeDestination(value: string | undefined): string {
-  if (!value?.startsWith("/") || value.startsWith("//")) return "/";
+  if (!value?.startsWith("/") || value.startsWith("//") || /[\\\\\r\n]/.test(value)) return "/";
   return value;
 }
 
@@ -27,14 +30,13 @@ export default async function SiteAccessPage({
         </div>
 
         <p className="mt-5 text-xs font-bold uppercase tracking-[0.18em] text-[#6c35c3]">
-          Eagle Gymnastics Club
+          Eagle Gymnastics Academy
         </p>
         <h1 className="mt-2 text-3xl font-black tracking-tight text-[#2a0c4f]">
-          We&apos;re getting the new website ready
+          Private website access
         </h1>
         <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-[#2E2A33]/75">
-          The website is currently available for pre-launch testing. Please enter
-          the access password to continue.
+          Have an access password? Enter it below to continue, then sign in to your usual account.
         </p>
 
         <form

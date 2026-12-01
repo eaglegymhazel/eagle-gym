@@ -1,3 +1,4 @@
+import { maintenanceHtml } from "@/lib/maintenancePage";
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import {
@@ -37,11 +38,11 @@ export async function proxy(request: NextRequest) {
   });
 
   const isStaticAssetRequest =
-    pathname.startsWith("/_next") ||
+    pathname.startsWith("/_next/") ||
     pathname.startsWith("/favicon") ||
     pathname === "/robots.txt" ||
     pathname === "/sitemap.xml" ||
-    /\.[a-zA-Z0-9]+$/.test(pathname);
+    (!pathname.startsWith("/api/") && /\.(?:png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|css|js)$/i.test(pathname));
 
   if (isStaticAssetRequest) {
     return response;
@@ -49,24 +50,22 @@ export async function proxy(request: NextRequest) {
 
   const bypassesSiteGate =
     pathname === "/site-access" ||
-    pathname.startsWith("/api/site-gate/") ||
+    pathname === "/api/site-gate/unlock" ||
     pathname === "/api/stripe/webhook" ||
     pathname === "/api/cron/cancellations" ||
     pathname === "/api/cron/account-emails" ||
-    pathname === "/api/sanity/revalidate" ||
-    pathname.startsWith("/auth/");
+    pathname === "/api/sanity/revalidate";
 
   if (isSiteGateEnabled() && !bypassesSiteGate) {
+    response.headers.set("Cache-Control", "private, no-store");
+    response.headers.set("X-Robots-Tag", "noindex, nofollow");
     const accessCookie = request.cookies.get(SITE_GATE_COOKIE)?.value;
     if (!(await isValidSiteGateToken(accessCookie))) {
-      const accessUrl = request.nextUrl.clone();
-      accessUrl.pathname = "/site-access";
-      accessUrl.search = "";
-      accessUrl.searchParams.set(
-        "next",
-        `${request.nextUrl.pathname}${request.nextUrl.search}`
-      );
-      return NextResponse.redirect(accessUrl);
+      const headers = { "Cache-Control": "private, no-store", "Retry-After": "3600", "X-Robots-Tag": "noindex, nofollow" };
+      if (pathname.startsWith("/api/") || request.method !== "GET") {
+        return NextResponse.json({ error: "The website is temporarily unavailable for maintenance. Please try again shortly." }, { status: 503, headers });
+      }
+      return new NextResponse(maintenanceHtml, { status: 503, headers: { ...headers, "Content-Type": "text/html; charset=utf-8" } });
     }
   }
 
@@ -140,8 +139,8 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-// These requests already return before site-gate or authentication checks.
-// Exclude them before invoking the proxy at all.
+// Only Next.js assets bypass the proxy entirely. API routes containing dots
+// must still pass maintenance checks.
 export const config = {
-  matcher: ["/((?!_next|favicon|robots\\.txt$|sitemap\\.xml$|.*\\.[a-zA-Z0-9]+$).*)"],
+  matcher: ["/((?!_next/).*)"],
 };
