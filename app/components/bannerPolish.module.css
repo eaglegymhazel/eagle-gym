@@ -71,6 +71,9 @@
   border: 1px solid #fff;
   border-radius: 13px;
   background: white;
+  background-image: linear-gradient(100deg, #6c35c3, #7947cf);
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
   color: #6031a7;
   font-size: 14px;
   font-weight: 700;
@@ -78,23 +81,26 @@
   letter-spacing: 0.025em;
   box-shadow: 0 6px 20px #32115129;
   transition:
-    transform 180ms ease,
-    box-shadow 180ms ease,
-    background 180ms ease;
+    background-size 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 180ms ease,
+    box-shadow 220ms ease;
 }
 .book svg {
-  transition: transform 180ms ease;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
-.book:hover {
-  transform: translateY(-2px);
-  background: #faf6ff;
-  box-shadow: 0 10px 26px #32115140;
+.book:hover,
+.book:focus-visible {
+  background-size: 100% 100%;
+  color: white;
+  box-shadow: 0 0 0 4px #ffffff20, 0 10px 26px #32115140;
 }
 .book:hover svg {
-  transform: translateX(3px);
+  transform: translateX(5px);
 }
 .book:active {
-  transform: translateY(0);
+  background-size: 100% 100%;
+  color: white;
+  box-shadow: inset 0 2px 6px #32115133;
 }
 .book:focus-visible {
   outline: 3px solid white;
