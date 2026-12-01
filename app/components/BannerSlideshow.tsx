@@ -91,7 +91,7 @@ export default function BannerSlideshow() {
         <p className={`${styles.description} mt-4 max-w-[18rem] text-base font-semibold leading-snug text-[#f9f6fa]/92 sm:max-w-[22rem] sm:text-lg`}>
           Build strength, confidence, and joy through movement
         </p>
-        {isHome ? <Link href={primaryBookingHref} className={styles.book}>Book now<ArrowRight size={19} aria-hidden="true"/></Link> : (
+        {isHome ? <Link href={primaryBookingHref} className={styles.book}><span className={styles.bookLabel}>Book now</span><span className={styles.bookArrow}><ArrowRight size={23} aria-hidden="true"/></span></Link> : (
         <Link
           href={primaryBookingHref}
           className="group relative mt-6 inline-flex min-h-[58px] items-center justify-center gap-2.5 overflow-hidden rounded-full border-2 border-[#f9f6fa] bg-[#f9f6fa]/92 bg-[linear-gradient(90deg,#6f3bc9,#6c35c3,#5f2eb6)] [background-position:left_center] [background-repeat:no-repeat] [background-size:0%_100%] px-9 py-3 text-sm font-bold uppercase tracking-[0.08em] text-[#2a0c4f] shadow-[0_10px_26px_-16px_rgba(24,14,39,0.65)] backdrop-blur-[2px] transition-[transform,border-color,box-shadow,background-size,color] duration-320 ease-out hover:-translate-y-[2px] hover:border-[#f9f6fa] hover:[background-size:100%_100%] hover:shadow-[0_14px_30px_-18px_rgba(24,14,39,0.75)] active:translate-y-[1px] active:shadow-[0_8px_20px_-14px_rgba(24,14,39,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f9f6fa]/70 focus-visible:ring-offset-4 sm:min-h-[64px] sm:px-12 sm:text-base"
