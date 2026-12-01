@@ -118,14 +118,15 @@
 }
 .book:hover,
 .book:focus-visible {
-  background: #6c35c3;
-  color: white;
+  background: white;
+  color: #6031a7;
   box-shadow: 0 12px 28px #2e104a3d;
 }
 .book:hover .bookArrow,
 .book:focus-visible .bookArrow {
-  background: white;
-  color: #6c35c3;
+  background: #6c35c3;
+  color: white;
+  animation: tileLanding 700ms ease both;
 }
 .book:hover .bookLabel:after,
 .book:focus-visible .bookLabel:after {
@@ -133,7 +134,23 @@
 }
 .book:hover svg,
 .book:focus-visible svg {
-  transform: translateX(3px);
+  animation: arrowTumble 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes arrowTumble {
+  0% { transform: translateY(0) rotate(0); }
+  30% { transform: translateY(-5px) rotate(-90deg); }
+  70% { transform: translateY(-3px) rotate(290deg); }
+  88% { transform: translateY(2px) rotate(360deg); }
+  100% { transform: translateY(0) rotate(360deg); }
+}
+@keyframes tileLanding {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  30% { transform: translateY(-2px) rotate(-4deg); }
+  72% { transform: translateY(0) rotate(2deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .book:hover svg, .book:focus-visible svg,
+  .book:hover .bookArrow, .book:focus-visible .bookArrow { animation: none; }
 }
 .book:active {
   box-shadow: 0 3px 10px #2e104a33;
