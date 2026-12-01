@@ -136,6 +136,7 @@ test('recreational recovery uses the same ended-subscription rule and retains an
 test('cron reaches its secret check through the private-site gate without weakening ordinary routes', async () => {
   const { NextRequest } = require('next/server'); let sessions = 0;
   const api = load('proxy.ts', {
+    '@/lib/maintenancePage': { maintenanceHtml: '<h1>Maintenance</h1>' },
     '@supabase/ssr': { createServerClient: () => { sessions++; throw Error('Cron must use its own authorization'); } },
     '@/lib/authValidationDebug': {},
     '@/lib/siteGate': { SITE_GATE_COOKIE: 'site_gate', isSiteGateEnabled: () => true, isValidSiteGateToken: async () => false },
@@ -143,5 +144,5 @@ test('cron reaches its secret check through the private-site gate without weaken
   const cronResponse = await api.proxy(new NextRequest('http://localhost/api/cron/cancellations'));
   assert.equal(cronResponse.status, 200); assert.equal(cronResponse.headers.get('location'), null); assert.equal(sessions, 0);
   const pageResponse = await api.proxy(new NextRequest('http://localhost/account'));
-  assert.equal(pageResponse.status, 307); assert.match(pageResponse.headers.get('location'), /site-access/);
+  assert.equal(pageResponse.status, 503); assert.equal(pageResponse.headers.get('location'), null);
 });

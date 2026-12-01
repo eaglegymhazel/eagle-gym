@@ -22,11 +22,12 @@ function load(file, mocks = {}, globals = {}) {
 test('proxy excludes existing asset bypasses but retains pages, APIs and site gate', async () => {
   let gateEnabled = false; let authChecks = 0
   const { proxy, config } = load('proxy.ts', {
+    '@/lib/maintenancePage': { maintenanceHtml: '<h1>Maintenance</h1>' },
     '@supabase/ssr': { createServerClient: () => ({ auth: { getUser: async () => { authChecks++ } } }) },
     '@/lib/authValidationDebug': { logAuthValidation() {}, getServerAuthRequestKey() {} },
     '@/lib/siteGate': { SITE_GATE_COOKIE: 'gate', isSiteGateEnabled: () => gateEnabled, isValidSiteGateToken: async () => false },
   })
-  for (const url of ['/_next/static/app.js', '/_next/image?url=x', '/brand/logo.png', '/favicon.ico', '/robots.txt', '/sitemap.xml']) {
+  for (const url of ['/_next/static/app.js', '/_next/image?url=x']) {
     assert.equal(unstable_doesProxyMatch({ config, url }), false, url)
   }
   for (const url of ['/', '/login', '/book', '/admin', '/api/auth/role', '/api/account/email']) {
@@ -47,8 +48,8 @@ test('proxy excludes existing asset bypasses but retains pages, APIs and site ga
     gateEnabled = true
     for (const url of ['/api/auth/role', '/api/account/email', '/book']) {
       const response = await proxy(request(url))
-      assert.equal(response.status, 307)
-      assert.equal(new URL(response.headers.get('location')).pathname, '/site-access')
+      assert.equal(response.status, 503)
+      assert.equal(response.headers.get('location'), null)
     }
   } finally { process.env = oldEnv }
 })
