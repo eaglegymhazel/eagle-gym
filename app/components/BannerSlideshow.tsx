@@ -1,5 +1,8 @@
 "use client";
 
+import styles from "./bannerPolish.module.css";
+import { ArrowRight } from "lucide-react";
+import { useReducedMotion } from "framer-motion";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -21,6 +24,9 @@ const slides = [
 
 export default function BannerSlideshow() {
   const pathname = usePathname();
+  const isHome = pathname === "/";
+  const reducedMotion = useReducedMotion();
+  const Title = isHome ? "h1" : "p";
   const { user } = useAuth();
   const [activeIndex, setActiveIndex] = useState(0);
   const isLoggedIn = Boolean(user?.email);
@@ -28,46 +34,48 @@ export default function BannerSlideshow() {
   const primaryBookingHref = isLoggedIn ? "/book" : "/login?redirect=/book";
 
   useEffect(() => {
+    if (isHome && reducedMotion) return;
     const interval = window.setInterval(() => {
       setActiveIndex((current) => (current + 1) % slides.length);
     }, 4500);
 
     return () => window.clearInterval(interval);
-  }, []);
+  }, [isHome, reducedMotion]);
 
   return (
     <section
-      className="relative flex h-[22rem] w-full items-center justify-center overflow-hidden bg-[#faf7fb] px-4"
+      className={`relative flex h-[22rem] w-full items-center justify-center overflow-hidden bg-[#faf7fb] px-4 ${isHome ? styles.hero : ""}`}
       aria-label="Eagle Gymnastics Academy"
     >
       {slides.map((src, index) => (
         <div
           key={src}
+          data-slide={index}
           className={[
-            "absolute inset-0 bg-cover bg-no-repeat transition-opacity duration-700 ease-out md:bg-fixed",
+            `absolute inset-0 bg-cover bg-no-repeat transition-opacity duration-700 ease-out ${isHome ? styles.slide : "md:bg-fixed"}`,
             index === activeIndex ? "opacity-100" : "opacity-0",
           ].join(" ")}
           style={{
             backgroundImage: `url('${src}')`,
-            backgroundPosition: "center 72%",
+            backgroundPosition: isHome ? undefined : "center 72%",
           }}
           aria-hidden="true"
         />
       ))}
 
       <div
-        className="pointer-events-none absolute inset-y-0 left-0 z-[5] w-[78%] bg-[#6c35c3]/76 [clip-path:polygon(0_0,90%_0,70%_100%,0_100%)] sm:hidden"
+        className={`${styles.overlay} pointer-events-none absolute inset-y-0 left-0 z-[5] w-[78%] bg-[#6c35c3]/76 [clip-path:polygon(0_0,90%_0,70%_100%,0_100%)] sm:hidden`}
         aria-hidden="true"
       />
 
       <div
-        className="pointer-events-none absolute inset-y-0 left-0 z-[5] hidden w-[68%] bg-[#6c35c3]/72 [clip-path:polygon(0_0,82%_0,60%_100%,0_100%)] sm:block"
+        className={`${styles.overlay} pointer-events-none absolute inset-y-0 left-0 z-[5] hidden w-[68%] bg-[#6c35c3]/72 [clip-path:polygon(0_0,82%_0,60%_100%,0_100%)] sm:block`}
         aria-hidden="true"
       />
 
-      <div className="absolute left-5 top-[60%] z-10 max-w-[14rem] -translate-y-1/2 text-[#f9f6fa] sm:left-8 sm:top-1/2 sm:max-w-[18rem] md:max-w-[24rem] lg:left-16">
-        <p
-          className={`${barlowCondensed.className} text-[34px] font-bold leading-[0.94] text-[#f9f6fa] sm:text-[44px] md:text-[56px]`}
+      <div className={`absolute left-5 top-[60%] z-10 max-w-[14rem] -translate-y-1/2 text-[#f9f6fa] sm:left-8 sm:top-1/2 sm:max-w-[18rem] md:max-w-[24rem] lg:left-16 ${styles.copy}`}>
+        <Title
+          className={`${styles.title} ${barlowCondensed.className} text-[34px] font-bold leading-[0.94] text-[#f9f6fa] sm:text-[44px] md:text-[56px]`}
           style={{
             fontFamily:
               '"D-DIN Condensed", "DIN Condensed", "Barlow Condensed", "Arial Narrow", sans-serif',
@@ -76,13 +84,14 @@ export default function BannerSlideshow() {
           Eagle
           <br />
           Gymnastics
-        </p>
-        <p className="mt-3 text-sm font-bold uppercase leading-none text-[#f9f6fa] sm:text-base">
+        </Title>
+        <p className={`${styles.academy} mt-3 text-sm font-bold uppercase leading-none text-[#f9f6fa] sm:text-base`}>
           Academy
         </p>
-        <p className="mt-4 max-w-[18rem] text-base font-semibold leading-snug text-[#f9f6fa]/92 sm:max-w-[22rem] sm:text-lg">
+        <p className={`${styles.description} mt-4 max-w-[18rem] text-base font-semibold leading-snug text-[#f9f6fa]/92 sm:max-w-[22rem] sm:text-lg`}>
           Build strength, confidence, and joy through movement
         </p>
+        {isHome ? <Link href={primaryBookingHref} className={styles.book}>Book now<ArrowRight size={19} aria-hidden="true"/></Link> : (
         <Link
           href={primaryBookingHref}
           className="group relative mt-6 inline-flex min-h-[58px] items-center justify-center gap-2.5 overflow-hidden rounded-full border-2 border-[#f9f6fa] bg-[#f9f6fa]/92 bg-[linear-gradient(90deg,#6f3bc9,#6c35c3,#5f2eb6)] [background-position:left_center] [background-repeat:no-repeat] [background-size:0%_100%] px-9 py-3 text-sm font-bold uppercase tracking-[0.08em] text-[#2a0c4f] shadow-[0_10px_26px_-16px_rgba(24,14,39,0.65)] backdrop-blur-[2px] transition-[transform,border-color,box-shadow,background-size,color] duration-320 ease-out hover:-translate-y-[2px] hover:border-[#f9f6fa] hover:[background-size:100%_100%] hover:shadow-[0_14px_30px_-18px_rgba(24,14,39,0.75)] active:translate-y-[1px] active:shadow-[0_8px_20px_-14px_rgba(24,14,39,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f9f6fa]/70 focus-visible:ring-offset-4 sm:min-h-[64px] sm:px-12 sm:text-base"
@@ -109,11 +118,12 @@ export default function BannerSlideshow() {
             </svg>
           </span>
         </Link>
+        )}
       </div>
 
       {showAffiliationBadges ? (
         <>
-          <div className="absolute bottom-2 right-2 z-20 sm:hidden">
+          <div className={`${styles.badges} absolute bottom-2 right-2 z-20 sm:hidden`}>
             <div className="flex items-center gap-1.5">
               <Image
                 src="/brand/NGA_logo.jpg"
@@ -134,7 +144,7 @@ export default function BannerSlideshow() {
             </div>
           </div>
 
-          <div className="absolute bottom-4 right-4 z-20 hidden sm:block lg:bottom-5 lg:right-5">
+          <div className={`${styles.badges} absolute bottom-4 right-4 z-20 hidden sm:block lg:bottom-5 lg:right-5`}>
             <div className="flex items-center gap-2.5">
               <Image
                 src="/brand/NGA_logo.jpg"
