@@ -984,3 +984,5 @@ Remaining checks requiring visibility or deployment:
 - Closed desktop dropdowns are inert to prevent tabbing into invisible links. Escape closes a desktop dropdown and restores trigger focus. Existing routes, hover/focus handling, mobile drawer and its focus management preserved.
 - Firefox browser verified desktop open/link visibility, Escape/focus restoration, inert closed panels, mobile open/close, reduced-motion mode, and no page-level overflow at 390/1152/1280/1920/2560 widths. Inspected .local-test-logs/nav-polished-desktop.png. TypeScript/scoped lint, production build and all 278 tests passed. Screenshot/browser tooling remains ignored; no new runtime dependencies.
 - Isolated navigation commit on customer-account-testing can be reverted independently if rejected. No website deployment, data changes or scheduler activation.
+
+- Desktop rings follow-up: increased swing to -10/+7/-4/+2/-0.8/0 degrees over 1.15 seconds with ease-in-out settling. Still CSS transform only, opening-triggered, and disabled for reduced motion. Existing browser navigation/overflow checks passed; no other layout or behaviour changes.

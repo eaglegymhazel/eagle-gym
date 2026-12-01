@@ -91,7 +91,7 @@
   transform-origin: top center;
 }
 .dropdown[data-open="true"] .rings {
-  animation: navRingsSettle 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: navRingsSettle 1150ms ease-in-out both;
 }
 .panel .item {
   border-radius: 8px;
@@ -118,10 +118,19 @@
 }
 @keyframes navRingsSettle {
   from {
-    transform: rotate(-8deg);
+    transform: rotate(-10deg);
   }
-  60% {
-    transform: rotate(3deg);
+  25% {
+    transform: rotate(7deg);
+  }
+  50% {
+    transform: rotate(-4deg);
+  }
+  72% {
+    transform: rotate(2deg);
+  }
+  88% {
+    transform: rotate(-0.8deg);
   }
   to {
     transform: rotate(0deg);
