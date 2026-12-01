@@ -1,4 +1,7 @@
 "use client";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Quote, Star } from "lucide-react";
+import styles from "./reviewsSlider.module.css";
 
 const googleReviewsUrl = "https://share.google/1hcQGUOteA8Kj1RQg";
 
@@ -14,7 +17,8 @@ const reviews = [
     author: "Stephen Dock",
   },
   {
-    quote: "The teacher, Hazel, is fantastic. My three year old loves going each week.",
+    quote:
+      "The teacher, Hazel, is fantastic. My three year old loves going each week.",
     author: "Eleanor Rathod",
   },
   {
@@ -22,7 +26,8 @@ const reviews = [
     author: "Dave Findlay",
   },
   {
-    quote: "Excellent gymnastics club. My daughter has been attending classes here for 2 years and loves it.",
+    quote:
+      "Excellent gymnastics club. My daughter has been attending classes here for 2 years and loves it.",
     author: "Deborah Christie",
   },
   {
@@ -32,58 +37,152 @@ const reviews = [
 ];
 
 export default function ReviewsSlider() {
+  const track = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState({
+    start: true,
+    end: false,
+    index: 0,
+  });
+  useEffect(() => {
+    const element = track.current;
+    if (!element) return;
+    const update = () => {
+      const card = element.querySelector<HTMLElement>("article");
+      const step = (card?.getBoundingClientRect().width ?? 1) + 20;
+      const next = {
+        start: element.scrollLeft < 2,
+        end:
+          element.scrollLeft + element.clientWidth >= element.scrollWidth - 2,
+        index: Math.round(element.scrollLeft / step),
+      };
+      setPosition(current => current.start === next.start && current.end === next.end && current.index === next.index ? current : next);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    element.addEventListener("scroll", update, { passive: true });
+    return () => {
+      observer.disconnect();
+      element.removeEventListener("scroll", update);
+    };
+  }, []);
+  function move(direction: number) {
+    const element = track.current;
+    if (!element) return;
+    const step =
+      (element.querySelector("article")?.getBoundingClientRect().width ??
+        element.clientWidth) + 20;
+    element.scrollBy({
+      left: direction * step,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }
   return (
-    <section className="text-left">
-      <div className="mx-auto max-w-6xl">
-        <div className="mb-10 text-center">
-          <p className="text-sm font-bold uppercase tracking-[0.08em] text-[#6c35c3]">
-            Testimonials
+    <section className={styles.section} aria-labelledby="family-reviews-title">
+      <header className={styles.header}>
+        <div>
+          <p className={styles.eyebrow}>
+            <span />
+            From our families
           </p>
-          <h2 className="mt-3 text-[clamp(32px,3.4vw,48px)] font-extrabold leading-tight tracking-[-0.02em] text-[#143271]">
-            Families who train with us
+          <h2 id="family-reviews-title">
+            Little moments.
+            <br />
+            <span>Lasting confidence.</span>
           </h2>
+          <p className={styles.intro}>
+            Hear from the families who make Eagle their club.
+          </p>
         </div>
-
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {reviews.map((review) => (
-            <article
-              key={review.author}
-              className="flex min-h-[210px] flex-col justify-between rounded-lg border border-[#ded2e8] bg-white px-5 py-5 shadow-[0_18px_40px_-30px_rgba(63,29,116,0.45)]"
-            >
-              <div>
-                <div className="mb-5 flex gap-1 text-[#6c35c3]" aria-hidden="true">
-                  {Array.from({ length: 5 }, (_, index) => (
-                    <svg
-                      key={index}
-                      viewBox="0 0 20 20"
-                      className="h-4 w-4 fill-current"
-                    >
-                      <path d="M10 1.6l2.42 5.16 5.42.83-3.92 4.02.93 5.67L10 14.6l-4.85 2.68.93-5.67-3.92-4.02 5.42-.83L10 1.6z" />
-                    </svg>
-                  ))}
-                </div>
-                <p className="text-base leading-[1.65] text-[#332941]">
-                  &ldquo;{review.quote}&rdquo;
-                </p>
-              </div>
-              <p className="mt-6 border-t border-[#eee6f3] pt-4 text-sm font-bold uppercase tracking-[0.06em] text-[#6f6384]">
-                {review.author}
-              </p>
-            </article>
-          ))}
-        </div>
-
-        <div className="mt-8 text-center">
-          <a
-            href={googleReviewsUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center justify-center rounded-full border border-[#ccb7e6] bg-white px-5 py-2.5 text-sm font-bold text-[#5b2ca7] transition hover:border-[#b79ada] hover:bg-[#faf7ff]"
+        <div className={styles.controls} aria-label="Browse family reviews">
+          <button
+            type="button"
+            onClick={() => move(-1)}
+            disabled={position.start}
+            aria-label="Previous review"
+            aria-controls="family-reviews-track"
           >
-            Check out more reviews!
-          </a>
+            <ArrowLeft size={20} />
+          </button>
+          <button
+            type="button"
+            onClick={() => move(1)}
+            disabled={position.end}
+            aria-label="Next review"
+            aria-controls="family-reviews-track"
+          >
+            <ArrowRight size={20} />
+          </button>
         </div>
+      </header>
+      <div
+        id="family-reviews-track"
+        ref={track}
+        className={styles.track}
+        tabIndex={0}
+        role="region"
+        aria-label="Family reviews. Swipe or use the arrow buttons to browse."
+        onKeyDown={(event) => {
+          if (event.target !== event.currentTarget) return;
+          if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+            event.preventDefault();
+            move(event.key === "ArrowRight" ? 1 : -1);
+          }
+        }}
+      >
+        {reviews.map((review, index) => (
+          <article
+            key={review.author}
+            className={styles.card}
+            aria-label={"Review " + (index + 1) + " of " + reviews.length}
+          >
+            <div className={styles.cardTop}>
+              <span className={styles.stars} aria-label="5 out of 5 stars">
+                {Array.from({ length: 5 }, (_, i) => (
+                  <Star
+                    size={15}
+                    key={i}
+                    fill="currentColor"
+                    aria-hidden="true"
+                  />
+                ))}
+              </span>
+              <Quote
+                className={styles.quoteIcon}
+                size={34}
+                aria-hidden="true"
+              />
+            </div>
+            <blockquote>{review.quote}</blockquote>
+            <div className={styles.author}>
+              <span className={styles.avatar} aria-hidden="true">
+                {review.author
+                  .split(" ")
+                  .map((word) => word[0])
+                  .slice(0, 2)
+                  .join("")}
+              </span>
+              <strong>{review.author}</strong>
+            </div>
+          </article>
+        ))}
       </div>
+      <footer className={styles.footer}>
+        <p>
+          <span className={styles.count}>
+            {String(position.index + 1).padStart(2, "0")}
+          </span>
+          <span className={styles.slash}>/</span>
+          {String(reviews.length).padStart(2, "0")}
+          <span className={styles.swipeHint}>Swipe to explore</span>
+        </p>
+        <a href={googleReviewsUrl} target="_blank" rel="noopener noreferrer">
+          Read more reviews <ArrowRight size={17} aria-hidden="true" />
+          <span className={styles.srOnly}>(opens in a new tab)</span>
+        </a>
+      </footer>
     </section>
   );
 }
