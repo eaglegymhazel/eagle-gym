@@ -11,12 +11,13 @@ export async function GET() {
     const access = await getCurrentUserWebAccountRole();
     if (access.status !== 'authenticated') return NextResponse.json({ error: 'Please sign in.' }, { status: 401 });
     if (!['admin', 'coach'].includes(access.role ?? '')) return NextResponse.json({ error: 'Access denied.' }, { status: 403 });
-    const rows = [];
+    const results = await Promise.all((['competition', 'recreational'] as Programme[]).map(async programme => {
+      const rows = [];
     // Stripe is the source of truth: no stale cancellation mirror when a request
     // is withdrawn, changed externally, or a webhook is delayed.
-    for (const programme of ['competition', 'recreational'] as Programme[]) {
+
       const stripe = billingStripe(programme);
-      for await (const sub of stripe.subscriptions.list({ status: 'all', limit: 100, expand: ['data.latest_invoice'] })) {
+      for await (const sub of stripe.subscriptions.list({ limit: 100 })) {
         if (['canceled', 'incomplete_expired'].includes(sub.status)) continue;
         const classChange = await pendingClassCancellation(stripe, sub);
         const effectiveAt = classChange?.details.effectiveAt ?? sub.cancel_at;
@@ -29,7 +30,7 @@ export async function GET() {
         if (error) throw error;
         if (!bookings?.length) continue;
         let preview = null;
-        try { preview = classChange ? { payments: classChange.details.payments.filter(payment => payment.date >= Date.now() / 1000) } : await cancellationPreview(stripe, sub); } catch { /* Show dates with an explicit billing review state. */ }
+        try { preview = classChange ? { payments: classChange.details.payments.filter(payment => payment.date >= Date.now() / 1000) } : await cancellationPreview(stripe, await stripe.subscriptions.retrieve(sub.id, { expand: ['latest_invoice'] })); } catch { /* Show dates with an explicit billing review state. */ }
         rows.push({ key: bookings[0].id, programme, requestedAt: classChange?.details.requestedAt ?? (Number(sub.metadata.cancellationRequestedAt) || null),
           effectiveAt, payments: preview?.payments ?? null, cancellationScope: classChange ? 'class' : 'subscription', newMonthlyAmount: classChange?.details.newMonthlyAmount ?? null,
           currency: sub.currency, paymentReview: !preview || !!classChange && sub.status !== 'active', subscriptionStatus: sub.status,
@@ -43,7 +44,9 @@ export async function GET() {
               hours: Number(row.bookedDurationMinutes ?? cls?.durationMinutes ?? 0) / 60 };
           }) });
       }
-    }
+      return rows;
+    }));
+    const rows = results.flat();
     rows.sort((a, b) => a.effectiveAt - b.effectiveAt);
     return NextResponse.json({ rows }, { headers: { 'Cache-Control': 'no-store' } });
   } catch {
