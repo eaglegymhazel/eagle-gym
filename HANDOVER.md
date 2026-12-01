@@ -996,3 +996,11 @@ Remaining checks requiring visibility or deployment:
 - No deployment, database mutation, payment or email. Back up to customer-account-testing; keep this badge commit separate for easy rollback.
 
 - Logged-out login follow-up: replaced the nested circular icon/pill treatment with a simple 44px rounded-rectangle outline, plain small icon, balanced padding and restrained hover. Signed-in badge/menu unchanged. Five focused badge checks pass. CSS-only; no deployment.
+
+## Mobile navigation visual polish - 1 December 2026
+
+- User requested hamburger trigger/drawer/submenu polish. Added mobileNav.module.css and mobile-only Nav styling; desktop navigation, logo/header layout, account badge and homepage content retained.
+- Trigger has a restrained outline and three CSS strokes that morph into a close icon. Drawer uses a small branded header, refined purple/neutral section styling, independently scrollable content, safe-area-aware footer, softened/blurred backdrop and eased 340ms slide. Submenus animate their height/opacity through nested AnimatePresence rather than appearing abruptly. Reduced-motion disables stroke transitions and accordion/slide movement.
+- Existing route/auth-aware booking destinations, close-on-navigation, outside dismissal, focus trap, Escape and restored trigger focus retained. No new actions or account permissions added. Admin disableMobileMenu path preserved.
+- Local Firefox verified all three submenu expansions, drawer bounds at 320/390/768/1024, short-screen layout, Escape and restored focus, and visible links under reduced motion. Screenshots saved ignored at .local-test-logs/mobile-nav-polished.png and mobile-nav-trigger-polished.png. All 283 tests, TypeScript, scoped lint and production build pass.
+- Independent mobile-navigation commit on customer-account-testing; no deployment, backend change or recovery activation.

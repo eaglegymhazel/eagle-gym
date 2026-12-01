@@ -1,0 +1,232 @@
+.trigger {
+  font-family: system-ui, sans-serif;
+  border-color: #ded5e9;
+  border-radius: 10px;
+  box-shadow: none;
+  color: #49345f;
+  transition:
+    background 180ms ease,
+    border-color 180ms ease;
+}
+.trigger:hover {
+  background: #f4eefb;
+  border-color: #c8b5de;
+}
+.trigger > span:first-child {
+  font-weight: 600;
+  font-size: 12px;
+}
+.hamburger {
+  position: relative;
+  display: block;
+  width: 18px;
+  height: 16px;
+  margin-left: 3px;
+}
+.hamburger span {
+  position: absolute;
+  left: 0;
+  height: 1.5px;
+  width: 18px;
+  border-radius: 2px;
+  background: currentColor;
+  transition:
+    transform 240ms ease,
+    opacity 160ms ease;
+  transform-origin: center;
+}
+.hamburger span:nth-child(1) {
+  top: 2px;
+}
+.hamburger span:nth-child(2) {
+  top: 7px;
+  width: 13px;
+  left: 5px;
+}
+.hamburger span:nth-child(3) {
+  top: 12px;
+}
+.hamburger[data-open="true"] span:nth-child(1) {
+  transform: translateY(5px) rotate(45deg);
+}
+.hamburger[data-open="true"] span:nth-child(2) {
+  opacity: 0;
+}
+.hamburger[data-open="true"] span:nth-child(3) {
+  transform: translateY(-5px) rotate(-45deg);
+}
+.backdrop {
+  position: absolute;
+  inset: 0;
+  background: #20132d66;
+  backdrop-filter: blur(3px);
+}
+.drawer {
+  position: absolute;
+  right: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  height: 100dvh;
+  width: min(390px, calc(100vw - 24px));
+  background: #fdfbff;
+  border-left: 1px solid #e6ddec;
+  box-shadow: -16px 0 60px #23143826;
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  color: #38234f;
+}
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 22px 20px;
+  background: #fff;
+  border-bottom: 1px solid #ece5f3;
+  flex-shrink: 0;
+}
+.brand {
+  display: flex;
+  gap: 13px;
+  align-items: center;
+}
+.brand img {
+  width: 40px;
+  height: auto;
+}
+.brand strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.brand span {
+  display: block;
+  font-size: 11px;
+  color: #8a759d;
+  margin-top: 4px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 40px;
+  height: 40px;
+  border: 1px solid #e6deee;
+  border-radius: 10px;
+  color: #776087;
+  background: #fff;
+  transition:
+    background 180ms ease,
+    color 180ms ease;
+}
+.close:hover {
+  background: #f0e8fa;
+  color: #6c35c3;
+}
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+  min-height: 0;
+}
+.group {
+  border: 1px solid #ece5f3;
+  border-radius: 13px;
+  background: #fff;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+.items .row {
+  min-height: 56px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 550;
+  color: #49345f;
+  letter-spacing: 0;
+}
+.group .row[aria-expanded="true"] {
+  background: #f1eafb;
+  color: #6536a7;
+}
+.row svg {
+  color: #8c70a8;
+}
+.row > svg:last-child {
+  width: 15px;
+}
+.submenu {
+  overflow: hidden;
+  background: #fff;
+}
+.submenu a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 46px;
+  padding: 12px 18px 12px 48px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: #68547c;
+  border-radius: 0;
+}
+.submenu a:before {
+  content: "";
+  position: absolute;
+  left: 25px;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #e7dbf2;
+}
+.submenu a:last-child {
+  margin-bottom: 8px;
+}
+.submenu a:hover,
+.submenu a:focus-visible {
+  background: #f7f2fc;
+  color: #6c35c3;
+}
+.close:focus-visible,
+.trigger:focus-visible,
+.row:focus-visible {
+  outline: 2px solid #936dcc;
+  outline-offset: -3px;
+}
+.footer {
+  flex-shrink: 0;
+  border-top: 1px solid #ece5f3;
+  padding: 20px 24px calc(20px + env(safe-area-inset-bottom));
+  font-size: 11px;
+  font-weight: 600;
+  color: #80698f;
+  background: white;
+}
+.footer span {
+  display: block;
+  margin-top: 5px;
+  font-size: 11px;
+  font-weight: 400;
+  color: #9a88a6;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hamburger span,
+  .trigger,
+  .close {
+    transition: none;
+  }
+}

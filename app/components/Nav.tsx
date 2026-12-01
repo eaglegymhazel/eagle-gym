@@ -1,5 +1,6 @@
 "use client";
 
+import mobileStyles from "./mobileNav.module.css";
 import styles from "./desktopNav.module.css";
 import Image from "next/image";
 import Link from "next/link";
@@ -369,33 +370,12 @@ export default function Nav({
               setIsMobileUpdatesOpen(false);
               setIsOpen((prev) => !prev);
             }}
-            className="absolute right-3 inline-flex h-11 min-w-[82px] items-center justify-center gap-1.5 rounded-xl border border-black/10 bg-white px-3 text-[#2f2442] shadow-sm transition hover:border-[#cfc2df] hover:bg-[#f7f4fb] active:bg-[#f1edf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c35c3]/40 sm:right-4 sm:min-w-[92px] sm:gap-2 sm:px-4 min-[1152px]:hidden"
+            className={`${mobileStyles.trigger} absolute right-3 inline-flex h-11 min-w-[82px] items-center justify-center gap-1.5 rounded-xl border border-black/10 bg-white px-3 text-[#2f2442] shadow-sm transition hover:border-[#cfc2df] hover:bg-[#f7f4fb] active:bg-[#f1edf8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6c35c3]/40 sm:right-4 sm:min-w-[92px] sm:gap-2 sm:px-4 min-[1152px]:hidden`}
           >
             <span className="text-xs font-bold sm:text-sm">
               {isOpen ? "Close" : "Menu"}
             </span>
-            <svg
-              viewBox="0 0 24 24"
-              className="h-5 w-5"
-              aria-hidden="true"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            >
-              {isOpen ? (
-                <>
-                  <path d="M6 6l12 12" />
-                  <path d="M18 6l-12 12" />
-                </>
-              ) : (
-                <>
-                  <path d="M4 7h16" />
-                  <path d="M4 12h16" />
-                  <path d="M4 17h16" />
-                </>
-              )}
-            </svg>
+            <span className={mobileStyles.hamburger} data-open={isOpen} aria-hidden="true"><span/><span/><span/></span>
           </button>
         )}
       </div>
@@ -412,7 +392,7 @@ export default function Nav({
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
                     transition={{ duration: reduceMotion ? 0.1 : 0.2 }}
-                    className="absolute inset-0 bg-black/45"
+                    className={mobileStyles.backdrop}
                     aria-label="Close navigation menu"
                   />
 
@@ -422,21 +402,21 @@ export default function Nav({
                     animate={reduceMotion ? { opacity: 1 } : { x: 0 }}
                     exit={reduceMotion ? { opacity: 0 } : { x: "100%" }}
                     transition={{
-                      duration: reduceMotion ? 0.12 : 0.22,
-                      ease: "easeOut",
+                      duration: reduceMotion ? 0 : 0.34,
+                      ease: [0.22, 1, 0.36, 1],
                     }}
-                    className="absolute top-0 right-0 flex h-full w-[min(320px,86vw)] max-w-[420px] flex-col border-l border-black/[0.08] bg-white px-4 pb-4 pt-5 shadow-[-12px_0_40px_rgba(0,0,0,0.2)] sm:w-[min(380px,86vw)] sm:px-5 sm:pt-6"
+                    className={mobileStyles.drawer}
                     role="dialog"
                     aria-modal="true"
                     aria-label="Navigation menu"
                   >
-                    <div className="mb-3 flex items-center justify-between">
-                      <p className="text-base font-semibold text-[#1f1a25]">Navigation</p>
+                    <div className={mobileStyles.header}>
+                      <div className={mobileStyles.brand}><Image src="/brand/new_logo1.png" alt="" width={44} height={45}/><div><strong>Eagle Gymnastics</strong><span>Navigation</span></div></div>
                       <button
                         ref={closeRef}
                         type="button"
                         onClick={closeMobileMenu}
-                        className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-black/[0.08] text-black/75 transition hover:bg-black/[0.08] active:bg-black/[0.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6e2ac0]/40"
+                        className={mobileStyles.close}
                         aria-label="Close navigation menu"
                       >
                         <svg
@@ -454,7 +434,7 @@ export default function Nav({
                       </button>
                     </div>
 
-                    <div className="flex flex-col gap-3">
+                    <div className={mobileStyles.items}>
               {resolvedNavItems.map((item) => {
                         const isActive =
                           item.type === "updates"
@@ -492,11 +472,12 @@ export default function Nav({
                                 ? "mobile-timetables-submenu"
                                 : "mobile-updates-submenu";
                           return (
-                            <div key={item.key} className="overflow-hidden rounded-[13px] bg-white">
+                            <div key={item.key} className={mobileStyles.group}>
                               <button
                                 type="button"
                                 onClick={() => setOpen((prev) => !prev)}
                                 className={[
+                                  mobileStyles.row,
                                   "group relative flex min-h-12 w-full items-center justify-between gap-3 rounded-[13px] px-3.5 py-2.5 text-[15px] transition-colors duration-200",
                                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6e2ac0] focus-visible:ring-offset-2",
                                   (item.type === "book" ? isBookActive : item.type === "timetables" ? isTimetablesActive : isUpdatesActive)
@@ -536,10 +517,12 @@ export default function Nav({
                                 />
                               </button>
 
-                              {isOpen ? (
-                                <div
+                              <AnimatePresence initial={false}>{isOpen ? (
+                                <motion.div
                                   id={submenuId}
-                                  className="mb-1 mt-0.5 bg-[#fbf9ff] px-2 py-2"
+                                  initial={{height:0,opacity:0}} animate={{height:"auto",opacity:1}} exit={{height:0,opacity:0}}
+                                  transition={{duration:reduceMotion ? 0 : 0.26,ease:[0.22,1,0.36,1]}}
+                                  className={mobileStyles.submenu}
                                 >
                                   {dropdownItems.map((dropdownItem) => {
                                     const isDropdownItemActive = pathname?.startsWith(dropdownItem.href);
@@ -560,8 +543,8 @@ export default function Nav({
                                       </Link>
                                     );
                                   })}
-                                </div>
-                              ) : null}
+                                </motion.div>
+                              ) : null}</AnimatePresence>
                             </div>
                           );
                         }
@@ -572,6 +555,7 @@ export default function Nav({
                             href={item.href}
                             onClick={closeMobileMenu}
                             className={[
+                              mobileStyles.row,
                               "group relative flex min-h-12 items-center gap-3 rounded-[13px] px-3.5 py-2.5 text-[15px] transition-colors duration-200",
                               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6e2ac0] focus-visible:ring-offset-2",
                               isActive
@@ -599,6 +583,7 @@ export default function Nav({
                         );
                       })}
                     </div>
+                    <div className={mobileStyles.footer}>Eagle Gymnastics Academy <span>Paisley</span></div>
                   </motion.aside>
                 </div>
               ) : null}
