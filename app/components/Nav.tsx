@@ -200,7 +200,7 @@ export default function Nav({
           }`}
           style={{
             fontFamily:
-              '"Baloo 2", "Comic Sans MS", "Comic Neue", cursive, sans-serif',
+              'system-ui, sans-serif',
           }}
         >
           <div
@@ -273,7 +273,7 @@ export default function Nav({
                           : "pointer-events-none opacity-0",
                       ].join(" ")}
                     >
-                      <div className="relative overflow-hidden rounded-2xl border border-[#ddd3eb] bg-white shadow-[0_16px_34px_-20px_rgba(31,20,50,0.45)]">
+                      <div className="relative overflow-hidden rounded-2xl border border-[#e4daef] bg-white shadow-[0_18px_48px_-16px_rgba(43,26,71,0.25)]">
                         <Image
                           src="/brand/ringdeco.png"
                           alt=""

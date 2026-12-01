@@ -35,6 +35,8 @@ export default function BannerSlideshow() {
     return () => window.clearInterval(interval);
   }, []);
 
+  if (pathname === "/") return null;
+
   return (
     <section
       className="relative flex h-[22rem] w-full items-center justify-center overflow-hidden bg-[#faf7fb] px-4"

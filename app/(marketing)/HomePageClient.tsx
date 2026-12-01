@@ -1,76 +1,152 @@
 "use client";
-
+import Image from "next/image";
 import Link from "next/link";
+import { ArrowRight, Check, Sparkles } from "lucide-react";
 import ReviewsSlider from "../components/ReviewsSlider";
 import { useAuth } from "../components/auth/AuthProvider";
-import HomeSectionsCarousel from "./HomeSectionsCarousel";
-
-const sections = [
+import styles from "./home.module.css";
+const programmes = [
   {
-    title: "CLASSES",
-    copy: "Founded by an experienced former squad gymnast, the club offers a safe, well-equipped environment for both recreational and competitive gymnastics, with a strong sense of community at its heart.",
-    cta: "View Timetable",
+    title: "Find their feet. Grow their confidence.",
+    label: "Recreational gymnastics",
+    copy: "Fun, structured classes where children can learn at their own pace, build skills and enjoy being active.",
     href: "/timetable",
+    action: "Explore our classes",
     image: "/brand/test3.png",
-    imagePosition: "center top",
-    tone: "bg-[#f7e9ff] text-[#2E2A33]",
   },
   {
-    title: "COMPETITION",
-    copy: "The Competition group, is for gymnasts who would like to compete at  floor and vault with the opportunity to progress into 4 piece competitions on the Bars, Beam, Floor and Vault. This section is invite only, once in the group there are many fun opportunities to take part in competitions, training days with other clubs and also a weekend training at Inverclyde national sports centre.",
-    cta: "SIGN UP",
-    href: "/login",
+    title: "A little ambition. A world of possibility.",
+    label: "Competition gymnastics",
+    copy: "An invitation-only pathway to develop skills on floor, vault, bars and beam, with support from our coaching team.",
+    href: "/team",
+    action: "Meet the coaching team",
     image: "/brand/vid1.png",
-    tone: "bg-[#e9f6ff] text-[#2E2A33]",
   },
   {
-    title: "BIRTHDAY PARTIES",
-    copy: "Our gymnasium is available every Saturday from 3:00pm to 4:30pm for birthday parties, giving children a fun and active celebration packed with movement, games, and memorable moments.",
-    cta: "BOOK PARTY",
+    title: "A birthday with a little more bounce.",
+    label: "Birthday parties",
+    copy: "Celebrate with movement, games and time together in our gym. Saturday parties run from 3:00 to 4:30 pm.",
     href: "/birthday-party",
+    action: "Plan their party",
     image: "/birthdays/birthday3.png",
-    tone: "bg-[#ffe8f4] text-[#2E2A33]",
   },
   {
-    title: "NEWS AND EVENTS",
-    copy: "Catch up with everything new happening at Eagle Gymnastics Academy, from the latest updates to upcoming events and club news.",
-    cta: "READ NEWS",
+    title: "Life at Eagle.",
+    label: "News & events",
+    copy: "Club updates, competition moments and the latest from our gymnastics community.",
     href: "/news",
-    image: "/brand/img3.JPG",
-    tone: "bg-[#f3e7ff] text-[#2E2A33]",
+    action: "Catch up with the club",
+    image: "/brand/img18.JPG",
   },
 ];
-
 export default function HomePageClient() {
   const { user } = useAuth();
   const bookingHref = user?.email ? "/book" : "/login?redirect=/book";
-
   return (
-    <main className="w-full">
-      <HomeSectionsCarousel sections={sections} />
-
-      <section className="w-full border-t border-[#e2d7e9] bg-[#f6f0f8] px-6 py-18 md:py-20">
-        <div className="mx-auto max-w-6xl">
-          <ReviewsSlider />
-        </div>
-      </section>
-
-      <section className="w-full bg-[linear-gradient(135deg,#efe6fb_0%,#e7daf8_52%,#ddd0f2_100%)] px-4 py-10 text-center text-[#143271] sm:px-6 sm:py-14">
-        <div className="mx-auto max-w-6xl">
-          <h2 className="text-4xl font-black tracking-tight text-[#143271] sm:text-5xl">
-            Ready to join?
-          </h2>
-          <p className="mx-auto mt-4 max-w-2xl text-sm leading-7 text-[#2E2A33]/76 sm:text-base">
-            Find the right class and start your booking in a few simple steps.
+    <div className={styles.home}>
+      <section className={styles.hero} aria-labelledby="home-title">
+        <div className={styles.heroCopy}>
+          <p className={styles.eyebrow}>
+            Eagle Gymnastics Academy &middot; Paisley
           </p>
-          <Link
-            href={bookingHref}
-            className="group relative mt-7 inline-flex min-h-[58px] items-center justify-center gap-2.5 overflow-hidden rounded-full border-2 border-[#f9f6fa] bg-[#f9f6fa]/92 bg-[linear-gradient(90deg,#6f3bc9,#6c35c3,#5f2eb6)] [background-position:left_center] [background-repeat:no-repeat] [background-size:0%_100%] px-9 py-3 text-sm font-bold uppercase tracking-[0.08em] text-[#2a0c4f] shadow-[0_10px_26px_-16px_rgba(24,14,39,0.65)] backdrop-blur-[2px] transition-[transform,border-color,box-shadow,background-size,color] duration-320 ease-out hover:-translate-y-[2px] hover:border-[#f9f6fa] hover:text-white hover:[background-size:100%_100%] hover:shadow-[0_14px_30px_-18px_rgba(24,14,39,0.75)] active:translate-y-[1px] active:shadow-[0_8px_20px_-14px_rgba(24,14,39,0.55)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#f9f6fa]/70 focus-visible:ring-offset-4 sm:min-h-[64px] sm:px-12 sm:text-base"
-          >
-            Book classes
-          </Link>
+          <h1 id="home-title">
+            Small steps.
+            <br />
+            Big <span>possibilities.</span>
+          </h1>
+          <p className={styles.heroDescription}>
+            A place to find confidence, build friendships and discover the joy
+            of gymnastics.
+          </p>
+          <div className={styles.heroActions}>
+            <Link className={styles.primary} href={bookingHref}>
+              Find a class <ArrowRight size={18} />
+            </Link>
+            <Link className={styles.textLink} href="/timetable">
+              See the timetable <ArrowRight size={16} />
+            </Link>
+          </div>
+          <div className={styles.heroNotes}>
+            <span>
+              <Check size={16} /> Recreational & competition
+            </span>
+            <span>
+              <Check size={16} /> A welcoming club community
+            </span>
+          </div>
+        </div>
+        <div className={styles.heroImage}>
+          <Image
+            src="/brand/img1.JPG"
+            alt="Eagle gymnasts celebrating together in the gym"
+            fill
+            priority
+            sizes="(max-width: 800px) 100vw, 52vw"
+          />
+          <div className={styles.imageCaption}>
+            <Sparkles size={20} />
+            <span>
+              A little courage.
+              <br />
+              <strong>A lot to be proud of.</strong>
+            </span>
+          </div>
         </div>
       </section>
-    </main>
+      <section className={styles.introduction}>
+        <p className={styles.eyebrow}>Room to learn. Space to grow.</p>
+        <h2>
+          More than a class.
+          <br />A place to belong.
+        </h2>
+        <p>
+          From their first jump to their next challenge, we help children build
+          coordination, confidence and a lifelong love of movement.
+        </p>
+      </section>
+      <section
+        className={styles.programmes}
+        aria-label="Explore Eagle Gymnastics"
+      >
+        {programmes.map((item, i) => (
+          <article className={styles.programme} key={item.label}>
+            <div className={styles.programmeImage}>
+              <Image
+                src={item.image}
+                alt={item.label}
+                fill
+                sizes="(max-width: 700px) 100vw, 50vw"
+                style={{ objectPosition: i === 0 ? "center top" : "center" }}
+              />
+            </div>
+            <div className={styles.programmeCopy}>
+              <p className={styles.eyebrow}>{item.label}</p>
+              <h2>{item.title}</h2>
+              <p>{item.copy}</p>
+              <Link href={item.href} className={styles.textLink}>
+                {item.action}
+                <ArrowRight size={18} />
+              </Link>
+            </div>
+          </article>
+        ))}
+      </section>
+      <section className={styles.reviews}>
+        <ReviewsSlider />
+      </section>
+      <section className={styles.join}>
+        <div>
+          <p className={styles.eyebrow}>Their next chapter starts here</p>
+          <h2>Ready to join the fun?</h2>
+          <p>Explore our classes and find their place at Eagle.</p>
+        </div>
+        <div className={styles.joinActions}>
+          <Link href={bookingHref} className={styles.primary}>
+            Book a class <ArrowRight size={18} />
+          </Link>
+          <Link href="/contact">Have a question? Get in touch</Link>
+        </div>
+      </section>
+    </div>
   );
 }
