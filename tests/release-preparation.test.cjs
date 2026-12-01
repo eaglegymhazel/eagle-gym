@@ -1,5 +1,23 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- Isolated release configuration checks; no hosted jobs or emails run. */
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os');
+test('register saves reject direct public/customer calls while preserving server execution',async t=>{
+ let PGlite;try{({PGlite}=require(path.join(os.tmpdir(),'EagleGym-archive-qa/node_modules/@electric-sql/pglite')))}catch{return t.skip('Isolated PostgreSQL dependency unavailable')}
+ const db=new PGlite();try{
+  await db.exec(`create role anon;create role authenticated;create role service_role;
+   create function save_class_register_atomic(uuid,date,uuid,integer,integer,jsonb) returns integer language sql security definer as $$select 1$$;
+   create function save_summer_camp_register_atomic(text,date,uuid,integer,integer,jsonb) returns integer language sql security definer as $$select 1$$;`);
+  const sql=fs.readFileSync('sql/register_save_server_permissions.sql','utf8');await db.exec(sql);await db.exec(sql);
+  for(const name of ['save_class_register_atomic','save_summer_camp_register_atomic']){
+   for(const role of ['anon','authenticated','service_role']){
+    await db.exec('set role '+role);
+    const call='select public.'+name+'(null,null,null,0,0,\'[]\'::jsonb) as saved';
+    if(role==='service_role')assert.equal((await db.query(call)).rows[0].saved,1);
+    else await assert.rejects(db.query(call),/permission denied/);
+    await db.exec('reset role');
+   }
+  }
+ }finally{await db.close()}
+});
 test('booking reservations reject direct public/customer RPC access and preserve server execution',async t=>{
  let PGlite;try{({PGlite}=require(path.join(os.tmpdir(),'EagleGym-archive-qa/node_modules/@electric-sql/pglite')))}catch{return t.skip('Isolated PostgreSQL dependency unavailable')}
  const db=new PGlite();try{

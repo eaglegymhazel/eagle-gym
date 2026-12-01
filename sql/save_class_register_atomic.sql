@@ -89,3 +89,7 @@ begin
     p_absent_count;
 end;
 $$;
+
+-- Only the server route may write attendance, after its staff/time-window checks.
+revoke all on function public.save_class_register_atomic(uuid,date,uuid,integer,integer,jsonb) from public,anon,authenticated;
+grant execute on function public.save_class_register_atomic(uuid,date,uuid,integer,integer,jsonb) to service_role;
