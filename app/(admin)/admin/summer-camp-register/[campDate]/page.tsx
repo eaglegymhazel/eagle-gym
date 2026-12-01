@@ -27,6 +27,7 @@ type RegisterEntryRow = {
   childId: string;
   isPresent: boolean;
   isCollected: boolean | null;
+  requiresPickup: boolean | null;
 };
 
 function formatTime(value: string | null): string {
@@ -107,34 +108,6 @@ export default async function SummerCampRegisterDetailPage({
     notFound();
   }
 
-  const registerStudents = await getSummerCampRegisterStudents({ slug, campDate });
-  const childIds = registerStudents.map((student) => student.childId);
-  const medicalByChildId =
-    childIds.length > 0 ? await getMedicalInfoForChildren(childIds) : {};
-
-  const students = registerStudents
-    .map((student) => {
-      const medical = medicalByChildId[student.childId];
-      const firstName = student.firstName?.trim() || "";
-      const lastName = student.lastName?.trim() || "";
-      const hasMedicalAlert =
-        hasMeaningfulMedicalValue(medical?.medicalConditions) ||
-        hasMeaningfulMedicalValue(medical?.medications) ||
-        hasMeaningfulMedicalValue(medical?.disabilities) ||
-        hasMeaningfulMedicalValue(medical?.behaviouralConditions) ||
-        hasMeaningfulMedicalValue(medical?.allergies) ||
-        hasMeaningfulMedicalValue(medical?.dietaryNeeds);
-
-      return {
-        id: student.childId,
-        fullName: `${firstName} ${lastName}`.trim() || "Unknown student",
-        requiresPickup: toRequiresPickup(student.pickedUp),
-        hasMedicalAlert,
-        photographyAllowed: student.photoConsent === true,
-      };
-    })
-    .sort((a, b) => a.fullName.localeCompare(b.fullName, "en-GB"));
-
   const isLocked = isRegisterLocked({
     sessionDate: campDate,
     startTime: session.startTime,
@@ -163,26 +136,69 @@ export default async function SummerCampRegisterDetailPage({
   }
 
   const registerId = ((registerHeader ?? null) as RegisterHeaderRow | null)?.id ?? null;
+  let savedEntries: RegisterEntryRow[] = [];
   const initialStatuses: Record<string, "present" | "absent"> = {};
   const initialCollected: Record<string, boolean> = {};
 
   if (registerId) {
     const { data: entryRows, error: entryError } = await supabaseAdmin
       .from("SummerCampRegisterEntries")
-      .select('childId:"childId",isPresent:"isPresent",isCollected:"isCollected"')
+      .select("childId,isPresent,isCollected,requiresPickup")
       .eq("registerId", registerId);
 
     if (entryError) {
       throw new Error(entryError.message);
     }
 
-    ((entryRows ?? []) as RegisterEntryRow[]).forEach((row) => {
+    savedEntries = (entryRows ?? []) as RegisterEntryRow[];
+    savedEntries.forEach((row) => {
       initialStatuses[row.childId] = row.isPresent ? "present" : "absent";
       if (row.isCollected === true) {
         initialCollected[row.childId] = true;
       }
     });
   }
+
+  const savedEntriesByChild = new Map(savedEntries.map(entry => [entry.childId, entry]));
+  let registerStudents;
+  // Do not replace a historical roster with today's active camp bookings.
+  if (isLocked) {
+    const ids = savedEntries.map(entry => entry.childId);
+    const { data: children, error } = ids.length ? await supabaseAdmin.from("Children")
+      .select("id,firstName,lastName,dateOfBirth,pickedUp,photoConsent").in("id", ids) : { data: [], error: null };
+    if (error) throw new Error(error.message);
+    const byId = new Map((children ?? []).map(child => [child.id, child]));
+    registerStudents = ids.map(childId => ({ childId, firstName: byId.get(childId)?.firstName ?? null,
+      lastName: byId.get(childId)?.lastName ?? null, pickedUp: null, photoConsent: byId.get(childId)?.photoConsent ?? null }));
+  } else {
+    registerStudents = await getSummerCampRegisterStudents({ slug, campDate });
+  }
+  const childIds = registerStudents.map((student) => student.childId);
+  const medicalByChildId =
+    childIds.length > 0 ? await getMedicalInfoForChildren(childIds) : {};
+
+  const students = registerStudents
+    .map((student) => {
+      const medical = medicalByChildId[student.childId];
+      const firstName = student.firstName?.trim() || "";
+      const lastName = student.lastName?.trim() || "";
+      const hasMedicalAlert =
+        hasMeaningfulMedicalValue(medical?.medicalConditions) ||
+        hasMeaningfulMedicalValue(medical?.medications) ||
+        hasMeaningfulMedicalValue(medical?.disabilities) ||
+        hasMeaningfulMedicalValue(medical?.behaviouralConditions) ||
+        hasMeaningfulMedicalValue(medical?.allergies) ||
+        hasMeaningfulMedicalValue(medical?.dietaryNeeds);
+
+      return {
+        id: student.childId,
+        fullName: `${firstName} ${lastName}`.trim() || "Unknown student",
+        requiresPickup: isLocked ? savedEntriesByChild.get(student.childId)?.requiresPickup ?? true : toRequiresPickup(student.pickedUp),
+        hasMedicalAlert,
+        photographyAllowed: student.photoConsent === true,
+      };
+    })
+    .sort((a, b) => a.fullName.localeCompare(b.fullName, "en-GB"));
 
   return (
     <RegisterSheetClient

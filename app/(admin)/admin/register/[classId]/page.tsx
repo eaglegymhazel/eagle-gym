@@ -67,6 +67,7 @@ type RegisterEntryRow = {
   childId: string;
   isPresent: boolean;
   isCollected: boolean | null;
+  requiresPickup: boolean | null;
 };
 
 const ACTIVE_BOOKING_STATUSES = ENROLLED_BOOKING_STATUSES;
@@ -236,14 +237,66 @@ export default async function RegisterDetailPage({
 
   const classData = (classRow ?? null) as ClassRow | null;
 
-  const { data: bookingRows } = await supabaseAdmin
+  const registerDate = toRegisterDate(resolvedSearchParams?.date);
+  const sessionDate = formatSessionDateIso(registerDate);
+  const isLocked = isRegisterLocked({
+    sessionDate,
+    startTime: classData?.startTime ?? null,
+    endTime: classData?.endTime ?? null,
+    durationMinutes: classData?.durationMinutes ?? null,
+    lockHours: 12,
+  });
+  const beforeSaveWindow = shouldBypassSaveWindow()
+    ? false
+    : isBeforeSaveWindow({
+        sessionDate,
+        startTime: classData?.startTime ?? null,
+        endTime: classData?.endTime ?? null,
+        leadMinutes: 15,
+      });
+
+  const { data: registerHeader, error: registerError } = await supabaseAdmin
+    .from("ClassRegisters")
+    .select("id")
+    .eq("classId", classId)
+    .eq("sessionDate", sessionDate)
+    .maybeSingle();
+
+  if (registerError) throw new Error(registerError.message);
+
+  const registerId =
+    ((registerHeader ?? null) as RegisterHeaderRow | null)?.id ?? null;
+
+  let savedEntries: RegisterEntryRow[] = [];
+  const initialStatuses: Record<string, "present" | "absent"> = {};
+  const initialCollected: Record<string, boolean> = {};
+  if (registerId) {
+    const { data: entryRows, error: entryError } = await supabaseAdmin
+      .from("ClassRegisterEntries")
+      .select("childId,isPresent,isCollected,requiresPickup")
+      .eq("registerId", registerId);
+
+    if (entryError) throw new Error(entryError.message);
+    savedEntries = (entryRows ?? []) as RegisterEntryRow[];
+    savedEntries.forEach((row) => {
+      initialStatuses[row.childId] = row.isPresent ? "present" : "absent";
+      if (row.isCollected === true) {
+        initialCollected[row.childId] = true;
+      }
+    });
+  }
+
+  // Locked history uses saved entries, never today's enrolment (even if no save exists).
+  const { data: bookingRows, error: bookingError } = isLocked ? { data: [], error: null } : await supabaseAdmin
     .from("Bookings")
     .select('childId,"bookedDurationMinutes"')
     .eq("classId", classId)
     .in("status", [...ACTIVE_BOOKING_STATUSES]);
 
+  if (bookingError) throw new Error(bookingError.message);
+  const savedEntriesByChild = new Map(savedEntries.map(entry => [entry.childId, entry]));
   const activeBookings = (bookingRows ?? []) as BookingRow[];
-  const childIds = [...new Set(activeBookings.map((row) => row.childId).filter(Boolean))] as string[];
+  const childIds = [...new Set(isLocked ? savedEntries.map(entry => entry.childId) : activeBookings.map(row => row.childId).filter(Boolean))] as string[];
   const bookedDurationByChildId = new Map(
     activeBookings
       .filter((row): row is BookingRow & { childId: string } => typeof row.childId === "string")
@@ -253,7 +306,7 @@ export default async function RegisterDetailPage({
   let childrenById = new Map<string, ChildRow>();
   let medicalByChildId: Awaited<ReturnType<typeof getMedicalInfoForChildren>> = {};
   if (childIds.length > 0) {
-    const [{ data: childRows }, medicalMap] = await Promise.all([
+    const [{ data: childRows, error: childError }, medicalMap] = await Promise.all([
       supabaseAdmin
         .from("Children")
         .select("id,accountId,firstName,lastName,dateOfBirth,pickedUp,photoConsent")
@@ -261,6 +314,7 @@ export default async function RegisterDetailPage({
       getMedicalInfoForChildren(childIds),
     ]);
 
+    if (childError) throw new Error(childError.message);
     childrenById = new Map(((childRows ?? []) as ChildRow[]).map((child) => [child.id, child]));
     medicalByChildId = medicalMap;
   }
@@ -282,14 +336,13 @@ export default async function RegisterDetailPage({
         id: childId,
         fullName: `${firstName} ${lastName}`.trim() || "Unknown student",
         bookedDurationMinutes: bookedDurationByChildId.get(childId) ?? null,
-        requiresPickup: toRequiresPickup(child?.pickedUp),
+        requiresPickup: isLocked ? savedEntriesByChild.get(childId)?.requiresPickup ?? true : toRequiresPickup(child?.pickedUp),
         hasMedicalAlert,
         photographyAllowed: child?.photoConsent === true,
       };
     })
     .sort((a, b) => a.fullName.localeCompare(b.fullName, "en-GB"));
 
-  const registerDate = toRegisterDate(resolvedSearchParams?.date);
   const programme = classData?.isCompetitionClass ? "Competition" : "Recreational";
   const delinquentAccountFlags = await getDelinquentAccountFlags();
   const paymentFollowUps: PaymentFollowUpStudent[] = childIds
@@ -353,48 +406,6 @@ export default async function RegisterDetailPage({
     classData?.startTime ?? null
   )}-${formatTime(classData?.endTime ?? null)}`;
   const registerDateLabel = formatRegisterDate(registerDate);
-  const sessionDate = formatSessionDateIso(registerDate);
-  const isLocked = isRegisterLocked({
-    sessionDate,
-    startTime: classData?.startTime ?? null,
-    endTime: classData?.endTime ?? null,
-    durationMinutes: classData?.durationMinutes ?? null,
-    lockHours: 12,
-  });
-  const beforeSaveWindow = shouldBypassSaveWindow()
-    ? false
-    : isBeforeSaveWindow({
-        sessionDate,
-        startTime: classData?.startTime ?? null,
-        endTime: classData?.endTime ?? null,
-        leadMinutes: 15,
-      });
-
-  const { data: registerHeader } = await supabaseAdmin
-    .from("ClassRegisters")
-    .select("id")
-    .eq("classId", classId)
-    .eq("sessionDate", sessionDate)
-    .maybeSingle();
-
-  const registerId =
-    ((registerHeader ?? null) as RegisterHeaderRow | null)?.id ?? null;
-
-  const initialStatuses: Record<string, "present" | "absent"> = {};
-  const initialCollected: Record<string, boolean> = {};
-  if (registerId) {
-    const { data: entryRows } = await supabaseAdmin
-      .from("ClassRegisterEntries")
-      .select("childId,isPresent,isCollected")
-      .eq("registerId", registerId);
-
-    ((entryRows ?? []) as RegisterEntryRow[]).forEach((row) => {
-      initialStatuses[row.childId] = row.isPresent ? "present" : "absent";
-      if (row.isCollected === true) {
-        initialCollected[row.childId] = true;
-      }
-    });
-  }
   const titleLabel = `${weekdayLabel} ${formatTitleTime(classData?.startTime ?? null)} ${programme}`;
   const contextLabel =
     programme === "Competition" || !ageBandLabel
