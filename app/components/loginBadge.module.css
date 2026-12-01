@@ -25,11 +25,30 @@
     box-shadow 180ms ease;
 }
 .login {
-  padding: 6px 17px 6px 8px;
+  padding: 0 18px;
+  min-height: 44px;
+  gap: 10px;
+  border-radius: 10px;
+  border-color: #ded5e9;
+  box-shadow: none;
+  color: #49345f;
   font-family: system-ui, sans-serif;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   white-space: nowrap;
+}
+.login .icon,
+.login:hover .icon {
+  background: transparent;
+  border-radius: 0;
+  flex-basis: 17px;
+  height: 20px;
+  color: #795799;
+}
+.login:hover {
+  background: #f4eefb;
+  border-color: #c8b5de;
+  box-shadow: none;
 }
 .badge {
   width: 126px;
@@ -48,14 +67,12 @@
   color: #6c35c3;
   transition: background 180ms ease;
 }
-.login:hover,
 .badge:hover,
 .badge[data-open="true"] {
   border-color: #bfa5df;
   background: #fdfbff;
   box-shadow: 0 7px 20px -10px #59368d4d;
 }
-.login:hover .icon,
 .badge:hover .icon {
   background: #e9dcfa;
 }
