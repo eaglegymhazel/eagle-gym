@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, CameraOff, User, Users } from "lucide-react";
+import { ArrowLeft, CameraOff, Clock3, User, Users } from "lucide-react";
 
 type AttendanceState = "unmarked" | "present" | "absent";
 
@@ -491,9 +491,13 @@ export default function RegisterSheetClient({
                     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
                       <div className="min-w-0 inline-flex items-center gap-2">
                         <p className="truncate text-[15px] font-semibold text-[#201734]">{student.fullName}</p>
-                        {showCompetitionBookedDuration && student.bookedDurationMinutes ? (
-                          <span className="shrink-0 rounded-full border border-[#d9c8f3] bg-[#f7f2ff] px-2 py-0.5 text-[11px] font-semibold text-[#5a279f]">
-                            {student.bookedDurationMinutes / 60}h slot
+                        {showCompetitionBookedDuration && student.bookedDurationMinutes === 120 ? (
+                          <span
+                            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-[#ddd3ec] bg-[#f5f1fa] px-2 py-1 text-[11px] font-semibold leading-none text-[#65448b]"
+                            title="Booked for 2 hours"
+                          >
+                            <Clock3 className="h-3 w-3" aria-hidden="true" />
+                            2-hour slot
                           </span>
                         ) : null}
                         {student.hasMedicalAlert ? (
