@@ -1,3 +1,4 @@
+import { hasMeaningfulMedicalValue } from "@/lib/medicalAlert";
 import { notFound } from "next/navigation";
 import RegisterSheetClient from "../../register/[classId]/RegisterSheetClient";
 import { supabaseAdmin } from "@/lib/admin";
@@ -70,11 +71,6 @@ function toRequiresPickup(pickedUp: string | null | undefined): boolean {
   return true;
 }
 
-function hasMeaningfulMedicalValue(value: string | null | undefined): boolean {
-  const normalized = (value ?? "").trim();
-  if (!normalized) return false;
-  return normalized.toLowerCase() !== "not provided";
-}
 
 export default async function SummerCampRegisterDetailPage({
   params,
