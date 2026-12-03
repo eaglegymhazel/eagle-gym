@@ -135,17 +135,17 @@ export async function POST(request: Request) {
         proof: { subscriptionId: sub.id, customerId, childId: owned.booking.childId, operationId: token }, currency: sub.currency,
         monthlyAmount: item.price.unit_amount == null ? undefined : item.price.unit_amount * (item.quantity ?? 1), renewalAt: item.current_period_end });
       await stripe.subscriptions.update(sub.id, { ...removeCancellation, proration_behavior: 'none',
-        metadata: { customerCancellation: '', cancellationRequestedAt: '', emailOperation: token, accountId: context.account.id } }, { idempotencyKey: `withdraw-${token}` });
+        metadata: { customerCancellation: '', cancellationRequestedAt: '', cancellationPolicyVersion: '', emailOperation: token, accountId: context.account.id } }, { idempotencyKey: `withdraw-${token}` });
     } else {
       const preview = readBillingPreview(body.previewToken);
       const fresh = await cancellationPreview(stripe, sub);
-      if (preview.accountId !== context.account.id || preview.bookingId !== body.bookingId || preview.effectiveAt !== fresh.effectiveAt || JSON.stringify(preview.payments) !== JSON.stringify(fresh.payments) || preview.currency !== fresh.currency) throw new Error('Your billing preview has changed. Refresh it before confirming.');
+      if (preview.accountId !== context.account.id || preview.bookingId !== body.bookingId || preview.effectiveAt !== fresh.effectiveAt || preview.policyVersion !== fresh.policyVersion || JSON.stringify(preview.payments) !== JSON.stringify(fresh.payments) || preview.currency !== fresh.currency) throw new Error('Your billing preview has changed. Refresh it before confirming.');
       if (!fresh.scheduled) {
         await prepareAccountChangeEmail({ id: token, accountId: context.account.id, livemode: sub.livemode, programme, kind: 'subscription-cancelled',
           proof: { subscriptionId: sub.id, customerId, childId: owned.booking.childId, operationId: token, effectiveAt: fresh.effectiveAt }, currency: fresh.currency,
           effectiveAt: fresh.effectiveAt, payments: fresh.payments });
         await stripe.subscriptions.update(sub.id, { cancel_at: fresh.effectiveAt, proration_behavior: 'none',
-          metadata: { customerCancellation: 'true', cancellationRequestedAt: String(Math.floor(Date.now() / 1000)), emailOperation: token, accountId: context.account.id } }, { idempotencyKey: `cancel-${token}` });
+          metadata: { customerCancellation: 'true', cancellationPolicyVersion: fresh.policyVersion, cancellationRequestedAt: String(Math.floor(Date.now() / 1000)), emailOperation: token, accountId: context.account.id } }, { idempotencyKey: `cancel-${token}` });
       }
     }
     await releaseBillingOperation(lock.subscriptionId, lock.token);

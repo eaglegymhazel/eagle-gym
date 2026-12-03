@@ -7,6 +7,7 @@ function load(file, mocks = {}, env = {}) {
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   vm.runInNewContext('(function(require,module,exports){' + code + '\n})', { process: { env }, console: { info() {}, error() {} }, Date, Buffer, Request, URL, Headers, crypto: require('node:crypto').webcrypto })(name => {
     if (name === 'server-only') return {};
+    if (name === '@/lib/membershipPolicy') return load('lib/membershipPolicy.ts');
     if (name in mocks) return mocks[name];
     if (name === '@/lib/enrolledBookingStatus') return load('lib/enrolledBookingStatus.ts');
     return require(name);

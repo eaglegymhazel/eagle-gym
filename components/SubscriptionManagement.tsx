@@ -1,4 +1,5 @@
 'use client';
+import { CANCELLATION_POLICY_HEADING, CANCELLATION_POLICY_PARAGRAPHS } from '@/lib/membershipPolicy';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import ChildBookingSections from './ChildBookingSections';
 import AccountDialog from './AccountDialog';
@@ -66,8 +67,8 @@ function CancellationReview({ subscription: sub }: { subscription: Subscription 
     </div>
     <div className={styles.cancellationExplanation}><CheckCircle2 size={18} aria-hidden="true" /><div><h3>Classes continue until your end date</h3><p>Your child can continue attending until the end date above. All classes listed here will then end, with no further renewals.</p></div></div>
     <aside className={styles.cancellationAgreement} aria-label="Cancellation terms agreed when booking">
-      <h3>Your booking included a minimum 30-day cancellation notice period.</h3>
-      <p>Your subscription ends after the full paid monthly period that covers this notice.</p>
+      <h3>{CANCELLATION_POLICY_HEADING}</h3>
+      {CANCELLATION_POLICY_PARAGRAPHS.map(paragraph => <p key={paragraph}>{paragraph}</p>)}
       <a href="/cancellation-policy" target="_blank" rel="noopener noreferrer">Read the cancellation policy <span>(opens in a new tab)</span></a>
     </aside>
   </div>;
@@ -79,7 +80,7 @@ function ClassCancellationReview({ preview: p, subscription: sub }: { preview: C
     <div className={styles.cancellationOverview}><section className={styles.cancellationEnd}><div><h3>Class ends</h3><p>{date(p.effectiveAt)}</p></div></section><section className={styles.cancellationPayments}><h3>New monthly price</h3><p className={styles.classNewMonthlyPrice}>{money(p.newMonthlyAmount, p.currency)}<span> / month</span></p><p className={styles.classNewMonthlyDate}>From {date(p.effectiveAt)}</p></section></div>
     <section className={styles.classContinuing}><h3>Classes continuing</h3><ul>{p.remainingClasses.map((label, i) => <li key={i}>{label}</li>)}</ul><p>Your subscription and billing date stay the same.</p></section>
     <section className={styles.cancellationPayments}><h3>Payments before this class ends</h3>{p.payments.length ? <dl>{p.payments.map((payment, i) => <div key={i}><dt><strong>{i === p.payments.length - 1 ? 'Last payment at your current price' : 'Monthly payment'}</strong><span>{date(payment.date)}</span></dt><dd>{money(payment.amount, p.currency)}</dd></div>)}</dl> : <p>Your current period is already paid.</p>}</section>
-    <aside className={styles.cancellationAgreement}><h3>Your booking included a minimum 30-day cancellation notice period.</h3><p>This class stays booked until the date above. Your current monthly price continues during notice, then reduces to cover your remaining classes.</p><a href="/cancellation-policy" target="_blank" rel="noopener noreferrer">Read the cancellation policy <span>(opens in a new tab)</span></a></aside>
+    <aside className={styles.cancellationAgreement}><h3>{CANCELLATION_POLICY_HEADING}</h3><p>This class stays booked until the date above. Your current monthly price continues until then, before reducing to cover your remaining classes.</p>{CANCELLATION_POLICY_PARAGRAPHS.map(paragraph => <p key={paragraph}>{paragraph}</p>)}<a href="/cancellation-policy" target="_blank" rel="noopener noreferrer">Read the cancellation policy <span>(opens in a new tab)</span></a></aside>
   </div>;
 }
 

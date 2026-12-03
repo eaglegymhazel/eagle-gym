@@ -41,6 +41,7 @@ async function inspect() {
   const loaded = { exports: {} };
   const code = ts.transpileModule(fs.readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText;
   const files = {
+   '@/lib/membershipPolicy': 'lib/membershipPolicy.ts',
    '@/lib/enrolledBookingStatus': 'lib/enrolledBookingStatus.ts',
    './cancelSubscriptionBookings': 'lib/server/cancelSubscriptionBookings.ts',
    './classCancellation': 'lib/server/classCancellation.ts',

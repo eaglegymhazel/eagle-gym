@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 function load(file,mocks={},env={}) {
  const mod={exports:{}};
  const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- vm.runInNewContext('(function(require,module,exports){'+code+'\n})',{process:{env},Date,Intl,URL,Buffer,AbortSignal,fetch:mocks.fetch,console:{error(){}},...mocks.globals})(n=>n==='server-only'?{}:n in mocks?mocks[n]:require(n),mod,mod.exports);
+ vm.runInNewContext('(function(require,module,exports){'+code+'\n})',{process:{env},Date,Intl,URL,Buffer,AbortSignal,fetch:mocks.fetch,console:{error(){}},...mocks.globals})(n=>n==='server-only'?{}:n in mocks?mocks[n]:n==='@/lib/membershipPolicy'?load('lib/membershipPolicy.ts'):require(n),mod,mod.exports);
  return mod.exports;
 }
 const template=load('lib/server/accountChangeEmailTemplate.ts');
@@ -45,7 +45,7 @@ function fixture(options={}) {
 }
 test('customer templates escape names, show UK dates only and retain clear notice/payment information',()=>{
  const f=fixture();const result=template.renderAccountChangeEmail({...f.input,childName:'Alex <script>',classes:['Monday & Wednesday']},'https://example.test/account');
- assert.match(result.html,/Alex &lt;script&gt;/);assert.doesNotMatch(result.html,/<script>/);assert.match(result.text,/23 January 2027/);assert.match(result.text,/£120.20 on 23 December 2026/);assert.match(result.text,/30 days/);assert.doesNotMatch(result.text,/14:36|UK time|archive/);
+ assert.match(result.html,/Alex &lt;script&gt;/);assert.doesNotMatch(result.html,/<script>/);assert.match(result.text,/23 January 2027/);assert.match(result.text,/£120.20 on 23 December 2026/);assert.match(result.text,/Cancel on your payment date or the day after/);assert.doesNotMatch(result.text,/30.day|30 days/i);assert.doesNotMatch(result.text,/14:36|UK time|archive/);
 });
 test('single-class cancellation distinguishes lower future price and continuing classes',()=>{
  const result=template.renderAccountChangeEmail({kind:'class-cancelled',childName:'Alex',programme:'recreational',classes:['Monday'],currency:'gbp',effectiveAt:effective,monthlyAmount:2000,payments:[]},'https://example.test/account');

@@ -2,6 +2,7 @@ import 'server-only';
 import Stripe from 'stripe';
 import { createHmac, timingSafeEqual, randomUUID } from 'node:crypto';
 import { supabaseAdmin } from '@/lib/admin';
+import { CANCELLATION_POLICY_VERSION } from '@/lib/membershipPolicy';
 
 export type Programme = 'competition' | 'recreational';
 export const billingContact = 'Please contact a coach or admin, or email Eaglegym1@gmail.com.';
@@ -108,19 +109,27 @@ export async function cancellationPreview(stripe: Stripe, sub: Stripe.Subscripti
   if (pendingItems.data.length || drafts.data.length) throw new Error('Pending invoice adjustments need a billing review. ' + billingContact);
   const scheduled = sub.cancel_at || (sub.cancel_at_period_end ? item.current_period_end : null);
   if (scheduled && sub.metadata.customerCancellation !== 'true') throw new Error('The club is already managing this cancellation. ' + billingContact);
-  const noticeEnd = now + 30 * 86400;
   let effective = item.current_period_end;
   // Use the original billing anchor to avoid drifting Jan 31 -> Feb 28 -> Mar 28.
   const anchorDate = new Date(sub.billing_cycle_anchor * 1000);
   const currentDate = new Date(item.current_period_end * 1000);
-  let offset = (currentDate.getUTCFullYear() - anchorDate.getUTCFullYear()) * 12 + currentDate.getUTCMonth() - anchorDate.getUTCMonth();
-  while (effective < noticeEnd && offset < 2400) {
-    offset++;
-    const boundary = nextMonthlyBoundary(sub.billing_cycle_anchor, offset);
-    if (boundary > effective) effective = boundary;
+  const offset = (currentDate.getUTCFullYear() - anchorDate.getUTCFullYear()) * 12 + currentDate.getUTCMonth() - anchorDate.getUTCMonth();
+  if (scheduled) {
+    // Preserve agreed dates, including cancellations made under the previous policy.
+    effective = scheduled;
+  } else {
+    const calendarDay = (timestamp: number) => {
+      const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date(timestamp * 1000));
+      const part = (type: string) => Number(parts.find(value => value.type === type)?.value);
+      return Date.UTC(part('year'), part('month') - 1, part('day')) / 86400000;
+    };
+    if (!Number.isFinite(item.current_period_start) || item.current_period_start > now) throw new Error('The billing dates need to be reviewed. ' + billingContact);
+    const daysSincePayment = calendarDay(now) - calendarDay(item.current_period_start);
+    if (daysSincePayment > 1) {
+      effective = nextMonthlyBoundary(sub.billing_cycle_anchor, offset + 1);
+      if (effective <= item.current_period_end) throw new Error('The billing dates need to be reviewed. ' + billingContact);
+    }
   }
-  if (effective < noticeEnd) throw new Error('The billing dates need to be reviewed. ' + billingContact);
-  effective = scheduled ?? effective;
   const payments: { date: number; amount: number }[] = [];
   let boundary = item.current_period_end;
   let count = 0;
@@ -141,5 +150,5 @@ export async function cancellationPreview(stripe: Stripe, sub: Stripe.Subscripti
   }
   return { requestedAt: sub.metadata.cancellationRequestedAt ? Number(sub.metadata.cancellationRequestedAt) : now,
     effectiveAt: effective, lastAccessAt: effective - 1, payments, currency: price.currency,
-    scheduled: !!scheduled, subscriptionStatus: sub.status };
+    scheduled: !!scheduled, subscriptionStatus: sub.status, policyVersion: CANCELLATION_POLICY_VERSION };
 }

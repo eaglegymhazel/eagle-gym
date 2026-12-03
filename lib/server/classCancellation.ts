@@ -1,4 +1,5 @@
 import { ENROLLED_BOOKING_STATUSES } from '@/lib/enrolledBookingStatus';
+import { CANCELLATION_POLICY_VERSION } from '@/lib/membershipPolicy';
 import 'server-only';
 import Stripe from 'stripe';
 import { revalidateTag } from 'next/cache';
@@ -50,7 +51,7 @@ export async function classCancellationPreview(accountId: string, bookingId: str
   const details: ClassCancellationDetails = { bookingId, classId: selected.classId, requestedAt: now, effectiveAt: cancellation.effectiveAt,
     currentMonthlyAmount: item.price.unit_amount! * (item.quantity ?? 1), newMonthlyAmount: price.unit_amount * quantity,
     remainingHours, currency: sub.currency, payments: cancellation.payments };
-  const fingerprint = JSON.stringify({ details, rows: rows.map(row => ({ id: row.id, classId: row.classId, minutes: minutes(row) })), currentPrice: item.price.id, quantity: item.quantity, newPriceId, newQuantity: quantity, periodEnd: item.current_period_end });
+  const fingerprint = JSON.stringify({ policyVersion: CANCELLATION_POLICY_VERSION, details, rows: rows.map(row => ({ id: row.id, classId: row.classId, minutes: minutes(row) })), currentPrice: item.price.id, quantity: item.quantity, newPriceId, newQuantity: quantity, periodEnd: item.current_period_end });
   return { ...owned, details, newPriceId, newQuantity: quantity, fingerprint, classLabel: label(selected), remainingClasses: remaining.map(label) };
 }
 
@@ -59,7 +60,8 @@ function decode(schedule: Stripe.SubscriptionSchedule): ClassCancellationDetails
   const details = { bookingId: m.bookingId, classId: m.classId, requestedAt: Number(m.requestedAt), effectiveAt: Number(m.effectiveAt),
     currentMonthlyAmount: Number(m.currentMonthlyAmount), newMonthlyAmount: Number(m.newMonthlyAmount), remainingHours: Number(m.remainingHours), currency: m.currency,
     payments: JSON.parse(m.payments || '[]') as { date: number; amount: number }[] };
-  if (!details.bookingId || !details.classId || !m.accountId || !m.childId || !['competition', 'recreational'].includes(m.programme) || !Number.isFinite(details.requestedAt) || !Number.isFinite(details.effectiveAt) || details.effectiveAt < details.requestedAt + 30 * 86400 || !Number.isFinite(details.newMonthlyAmount) || details.newMonthlyAmount < 0 || !Number.isFinite(details.currentMonthlyAmount) || !Number.isFinite(details.remainingHours) || details.remainingHours <= 0 || !Array.isArray(details.payments) || details.payments.some(p => !Number.isFinite(p.date) || !Number.isFinite(p.amount))) throw new Error('Scheduled class change needs a billing review. ' + billingContact);
+  const minimumEnd = details.requestedAt + (m.cancellationPolicyVersion === CANCELLATION_POLICY_VERSION ? 0 : 30 * 86400);
+  if (!details.bookingId || !details.classId || !m.accountId || !m.childId || !['competition', 'recreational'].includes(m.programme) || !Number.isFinite(details.requestedAt) || !Number.isFinite(details.effectiveAt) || details.effectiveAt <= details.requestedAt || details.effectiveAt < minimumEnd || !Number.isFinite(details.newMonthlyAmount) || details.newMonthlyAmount < 0 || !Number.isFinite(details.currentMonthlyAmount) || !Number.isFinite(details.remainingHours) || details.remainingHours <= 0 || !Array.isArray(details.payments) || details.payments.some(p => !Number.isFinite(p.date) || !Number.isFinite(p.amount))) throw new Error('Scheduled class change needs a billing review. ' + billingContact);
   return details;
 }
 

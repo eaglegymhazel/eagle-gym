@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { CANCELLATION_POLICY_VERSION } from '@/lib/membershipPolicy';
 import Stripe from 'stripe';
 import { z } from 'zod';
 import { getBootstrapAccount } from '@/lib/server/bootstrapAccount';
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
     const d = result.details;
     const saved = await client.subscriptionSchedules.update(schedule.id, {
       end_behavior: 'release', proration_behavior: 'none',
-      metadata: { kind: 'class-cancellation', state: 'pending', emailOperation: token, accountId: context.account.id, childId: result.booking.childId, bookingId: body.bookingId, classId: d.classId,
+      metadata: { kind: 'class-cancellation', state: 'pending', cancellationPolicyVersion: CANCELLATION_POLICY_VERSION, emailOperation: token, accountId: context.account.id, childId: result.booking.childId, bookingId: body.bookingId, classId: d.classId,
         programme: result.programme, requestedAt: String(d.requestedAt), effectiveAt: String(d.effectiveAt), newPriceId: result.newPriceId, newQuantity: String(result.newQuantity),
         currentMonthlyAmount: String(d.currentMonthlyAmount), newMonthlyAmount: String(d.newMonthlyAmount), remainingHours: String(d.remainingHours), currency: d.currency, payments: JSON.stringify(d.payments) },
       phases: [

@@ -4,7 +4,7 @@ const {NextRequest}=require("next/server");
 function load(file,mocks={},env={},globals={}) {
  const mod={exports:{}};
  const code=ts.transpileModule(fs.readFileSync(file,"utf8"),{fileName:file,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}}).outputText;
- vm.runInNewContext("(function(require,module,exports){"+code+"\n})",{process:{env:{NODE_ENV:"development",SUPABASE_SERVICE_ROLE_KEY:"qa-secret",...env}},console,Date,Intl,URL,Buffer,...globals})(name=>name==="server-only"?{}:name in mocks?mocks[name]:name==="@/lib/bookingAge"?load("lib/bookingAge.ts"):name==="@/lib/enrolledBookingStatus"?load("lib/enrolledBookingStatus.ts"):require(name),mod,mod.exports);
+ vm.runInNewContext("(function(require,module,exports){"+code+"\n})",{process:{env:{NODE_ENV:"development",SUPABASE_SERVICE_ROLE_KEY:"qa-secret",...env}},console,Date,Intl,URL,Buffer,...globals})(name=>name==="server-only"?{}:name in mocks?mocks[name]:name==="@/lib/bookingAge"?load("lib/bookingAge.ts"):name==="@/lib/enrolledBookingStatus"?load("lib/enrolledBookingStatus.ts"):name==='@/lib/membershipPolicy'?load('lib/membershipPolicy.ts'):require(name),mod,mod.exports);
  return mod.exports;
 }
 const stamp=value=>Date.parse(value)/1000;
@@ -17,10 +17,10 @@ function management() {
 function stripePreview(amount=12020) {
  return {customers:{retrieve:async()=>({id:"cus_qa",balance:0})},invoices:{list:async()=>({data:[]}),createPreview:async()=>({amount_due:amount,currency:"gbp",lines:{has_more:false,data:[]}})},invoiceItems:{list:async()=>({data:[]})}};
 }
-test("whole cancellation keeps full paid period and minimum 30-day notice",async()=>{
+test("cancelling the day after payment needs no further payment",async()=>{
  const result=await management().cancellationPreview(stripePreview(),monthlySub(),stamp("2026-11-24T12:00:00Z"));
- assert.equal(result.effectiveAt,stamp("2027-01-23T12:00:00Z"));
- assert.equal(result.payments.length,1);assert.equal(result.payments[0].date,stamp("2026-12-23T12:00:00Z"));assert.equal(result.payments[0].amount,12020);
+ assert.equal(result.effectiveAt,stamp("2026-12-23T12:00:00Z"));
+ assert.equal(result.payments.length,0);
 });
 test("notice ending exactly on renewal does not add another payment",async()=>{
  const at=stamp("2026-11-23T12:00:00Z");
@@ -277,4 +277,48 @@ test("recreational checkout resumes by class even when held duration is populate
  const api=load("lib/server/resumableClassCheckout.ts",{"@/lib/admin":{supabaseAdmin:db}});
  assert.equal((await api.findResumableClassCheckout({stripe,accountId:"parent",childId:"child",bookingType:"recreational",selections:[{classId:"class",bookedDurationMinutes:null}]})).status,"open");
  assert.equal(expired,0);
+});
+
+test('cancelling later than the day after payment takes exactly one more payment',async()=>{
+ for(const now of ['2026-11-25T00:00:00Z','2026-12-22T23:59:00Z']){
+ const result=await management().cancellationPreview(stripePreview(),monthlySub(),stamp(now));
+ assert.equal(result.effectiveAt,stamp('2027-01-23T12:00:00Z'));assert.equal(result.payments.length,1);assert.equal(result.payments[0].date,stamp('2026-12-23T12:00:00Z'));
+ }
+});
+test('the day-after allowance lasts until UK midnight, not 24 hours after payment',async()=>{
+ const result=await management().cancellationPreview(stripePreview(),monthlySub(),stamp('2026-11-24T23:59:59Z'));
+ assert.equal(result.effectiveAt,stamp('2026-12-23T12:00:00Z'));assert.equal(result.payments.length,0);
+});
+test('UK summer-time midnight closes the allowance even before UTC midnight',async()=>{
+ const sub=monthlySub({billing_cycle_anchor:stamp('2026-07-23T09:00:00Z')});
+ sub.items.data[0].current_period_start=stamp('2026-07-23T09:00:00Z');sub.items.data[0].current_period_end=stamp('2026-08-23T09:00:00Z');
+ const before=await management().cancellationPreview(stripePreview(),sub,stamp('2026-07-24T22:59:59Z'));
+ const after=await management().cancellationPreview(stripePreview(),sub,stamp('2026-07-24T23:00:00Z'));
+ assert.equal(before.payments.length,0);assert.equal(after.payments.length,1);assert.equal(after.effectiveAt,stamp('2026-09-23T09:00:00Z'));
+});
+test('a short February billing month does not impose the former 30-day minimum',async()=>{
+ const sub=monthlySub({billing_cycle_anchor:stamp('2027-02-01T12:00:00Z')});
+ sub.items.data[0].current_period_start=stamp('2027-02-01T12:00:00Z');sub.items.data[0].current_period_end=stamp('2027-03-01T12:00:00Z');
+ const result=await management().cancellationPreview(stripePreview(),sub,stamp('2027-02-02T23:59:00Z'));
+ assert.equal(result.effectiveAt,stamp('2027-03-01T12:00:00Z'));assert.equal(result.payments.length,0);
+});
+test('month-end payment window follows the actual February boundary',async()=>{
+ for(const [start,end,now] of [['2027-02-28','2027-03-31','2027-03-01'],['2028-02-29','2028-03-31','2028-03-01']]){
+ const sub=monthlySub({billing_cycle_anchor:stamp(start.slice(0,4)+'-01-31T12:00:00Z')});
+ sub.items.data[0].current_period_start=stamp(start+'T12:00:00Z');sub.items.data[0].current_period_end=stamp(end+'T12:00:00Z');
+ const result=await management().cancellationPreview(stripePreview(),sub,stamp(now+'T23:59:00Z'));
+ assert.equal(result.payments.length,0);assert.equal(result.effectiveAt,stamp(end+'T12:00:00Z'));
+ }
+});
+test('new-policy individual cancellation reconciles an end less than 30 days after request',async()=>{
+ const f=reconciliation();f.schedule.metadata.cancellationPolicyVersion='payment-date-v1';f.schedule.metadata.requestedAt=String(effectiveAt(f)-7*86400);
+ await f.api.reconcileClassCancellation(f.stripe,f.schedule);assert.equal(f.rows[0].status,'cancelled');assert.equal(f.rows[1].status,'active');
+ function effectiveAt(f){return Number(f.schedule.metadata.effectiveAt)}
+});
+test('legacy schedule validation remains intact and existing agreed dates are not shortened',async()=>{
+ const f=reconciliation();f.schedule.metadata.requestedAt=String(Number(f.schedule.metadata.effectiveAt)-7*86400);
+ await assert.rejects(f.api.reconcileClassCancellation(f.stripe,f.schedule),/billing review/);assert.equal(f.calls.writes,0);
+ const sub=monthlySub({cancel_at:stamp('2027-01-23T12:00:00Z'),metadata:{customerCancellation:'true'}});
+ const preview=await management().cancellationPreview(stripePreview(),sub,stamp('2026-11-24T12:00:00Z'));
+ assert.equal(preview.effectiveAt,sub.cancel_at);assert.equal(preview.payments.length,1);
 });

@@ -14,7 +14,7 @@ export default function CancellationPolicyPage() {
       </header>
       <div className="mx-5 mt-6 rounded-xl border border-[#dfd2ee] bg-[#faf7fd] px-5 py-4 sm:mx-8 sm:mt-8">
         <h2 className="text-sm font-semibold text-[#392747]">Your cancellation terms</h2>
-        <p className="mt-2 text-sm leading-7 text-[#594568]">As set out in the cancellation terms accepted before booking, at least 30 days’ notice is required to end your membership. Your subscription ends after the full paid monthly period that covers this notice, and your child can continue attending classes until then.</p>
+        <p className="mt-2 text-sm leading-7 text-[#594568]">These are the cancellation terms shown before confirming your class booking.</p>
       </div>
       <MembershipPolicyContent presentation="page" />
       <footer className="border-t border-[#eee7f4] bg-[#fcfafd] px-5 py-6 sm:px-8">

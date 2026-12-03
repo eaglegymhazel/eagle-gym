@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CANCELLATION_POLICY_HEADING, CANCELLATION_POLICY_TEXT } from "@/lib/membershipPolicy";
 import AccountDialog from "@/components/AccountDialog";
 import dialogStyles from "@/components/subscriptionManagement.module.css";
 import { CalendarDays } from "lucide-react";
@@ -89,12 +90,12 @@ function GymHolidaySchedule() {
   );
 }
 
-export function MembershipPolicyContent({ warningText = "At least 30 days' notice is required to end a membership. Your membership ends after the full paid monthly period that covers this notice. Your child's place remains booked and they can continue attending until the membership ends.", sections = defaultSections, presentation = 'modal' }: { warningText?: string | null; sections?: TermsSection[]; presentation?: 'modal' | 'page' }) {
+export function MembershipPolicyContent({ warningText = CANCELLATION_POLICY_TEXT, sections = defaultSections, presentation = 'modal' }: { warningText?: string | null; sections?: TermsSection[]; presentation?: 'modal' | 'page' }) {
   if (presentation === 'page') return (
     <div className="px-5 py-6 sm:px-8 sm:py-8">
       {warningText && <section aria-labelledby="notice-period-heading" className="rounded-2xl border border-[#dfd2ee] bg-[#f6f1fb] p-5 sm:p-6">
-        <div className="mb-3 flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e9ddf5] text-[#704197]"><CalendarDays size={20} aria-hidden="true" /></span><h2 id="notice-period-heading" className="text-lg font-semibold tracking-tight text-[#392747]">Your notice period</h2></div>
-        <p className="text-sm leading-7 text-[#594568]">{warningText}</p>
+        <div className="mb-3 flex items-center gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e9ddf5] text-[#704197]"><CalendarDays size={20} aria-hidden="true" /></span><h2 id="notice-period-heading" className="text-lg font-semibold tracking-tight text-[#392747]">{CANCELLATION_POLICY_HEADING}</h2></div>
+        <p className="whitespace-pre-line text-sm leading-7 text-[#594568]">{warningText}</p>
       </section>}
       <div className="mt-3 divide-y divide-[#eee7f4]">
         {sections.map(section => <section key={section.title} className="py-6 sm:py-7">
@@ -107,9 +108,10 @@ export function MembershipPolicyContent({ warningText = "At least 30 days' notic
   return (
             <div className="space-y-6 px-5 py-5 sm:px-7 sm:py-6">
               {warningText ? (
-                <p className="rounded-2xl border border-[#f3d3da] bg-[#fff4f6] px-4 py-3 text-center text-sm font-semibold text-[#8b1f35]">
-                  {warningText}
-                </p>
+                <section className="rounded-2xl border border-[#dfd2ee] bg-[#f6f1fb] px-5 py-5 text-[#594568]">
+                  {warningText === CANCELLATION_POLICY_TEXT && <h3 className="mb-3 text-base font-semibold text-[#392747]">{CANCELLATION_POLICY_HEADING}</h3>}
+                  <p className="whitespace-pre-line text-sm leading-7">{warningText}</p>
+                </section>
               ) : null}
 
               {sections.map((section) => {
@@ -156,9 +158,9 @@ export default function TermsAcceptance({
   accepted,
   onAccept,
   title = "Subscription Cancellation Policy",
-  intro = "Please review the key membership terms below before confirming your booking.",
+  intro = "Please review the membership terms and holiday dates below before confirming your booking.",
   warningText =
-    "At least 30 days' notice is required to end a membership. Your membership ends after the full paid monthly period that covers this notice. Your child's place remains booked and they can continue attending until the membership ends.",
+    CANCELLATION_POLICY_TEXT,
   sections = defaultSections,
   acceptLabel = "I agree to the terms",
 }: TermsAcceptanceProps) {
@@ -168,7 +170,7 @@ export default function TermsAcceptance({
     <>
       <div className="px-0.5 pt-1 text-xs text-[#4f4265]">
         <p>
-          By booking, you agree to our{" "}
+          By booking with Eagle Gymnastics Academy, you agree to our{" "}
           <button
             type="button"
             onClick={() => setIsOpen(true)}

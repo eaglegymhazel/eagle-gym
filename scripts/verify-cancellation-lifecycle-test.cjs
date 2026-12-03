@@ -1,4 +1,4 @@
-﻿require("@next/env").loadEnvConfig(process.cwd());
+require("@next/env").loadEnvConfig(process.cwd());
 const assert=require("node:assert/strict"),Stripe=require("stripe"),{createClient}=require("@supabase/supabase-js"),{createServerClient}=require("@supabase/ssr");
 const ACCOUNT="a1fb68e0-1b7f-4531-ac07-3bee2da1e42d",EMAIL="violetspawn@gmail.com",MON="d3bafa67-eee8-4a42-9188-0f36710b96b0";
 const unwrap=r=>{if(r.error)throw Error(r.error.message);return r.data;};
@@ -12,7 +12,7 @@ const unwrap=r=>{if(r.error)throw Error(r.error.message);return r.data;};
  const recover=async()=>{
   const fs=require('node:fs'),vm=require('node:vm'),ts=require('typescript');
   const cache=new Map();
-  const files={
+  const files={'@/lib/membershipPolicy':'lib/membershipPolicy.ts',
    '@/lib/enrolledBookingStatus':'lib/enrolledBookingStatus.ts',
    './cancelSubscriptionBookings':'lib/server/cancelSubscriptionBookings.ts',
    './classCancellation':'lib/server/classCancellation.ts',

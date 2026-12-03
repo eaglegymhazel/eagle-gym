@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const {NextRequest}=require('next/server');
 function load(file,mocks={}){
  const mod={exports:{}};const code=ts.transpileModule(fs.readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
- vm.runInNewContext('(function(require,module,exports){'+code+'\n})',{process:{env:{NEXT_PUBLIC_SUPABASE_URL:'https://db.test',NEXT_PUBLIC_SUPABASE_ANON_KEY:'anon',SUPABASE_SERVICE_ROLE_KEY:'service'}},Date,URL,console})(name=>name==='server-only'?{}:name in mocks?mocks[name]:name==='@/lib/enrolledBookingStatus'?load('lib/enrolledBookingStatus.ts'):require(name),mod,mod.exports);
+ vm.runInNewContext('(function(require,module,exports){'+code+'\n})',{process:{env:{NEXT_PUBLIC_SUPABASE_URL:'https://db.test',NEXT_PUBLIC_SUPABASE_ANON_KEY:'anon',SUPABASE_SERVICE_ROLE_KEY:'service'}},Date,URL,console})(name=>name==='server-only'?{}:name in mocks?mocks[name]:name==='@/lib/enrolledBookingStatus'?load('lib/enrolledBookingStatus.ts'):name==='@/lib/membershipPolicy'?load('lib/membershipPolicy.ts'):require(name),mod,mod.exports);
  return mod.exports;
 }
 const effective=Date.parse('2027-01-23T12:00:00Z')/1000;
